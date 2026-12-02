@@ -14,16 +14,14 @@ document.addEventListener('DOMContentLoaded', () => {
   initBackToTop();
   initHeroInteractive();
   initArchitecturePlanner();
+  initCapabilityLinks();
   initPortfolioFilter();
   initFaqAccordion();
   initContactForm();
   initNewsletter();
   initAiAssistant();
   initStatsCounter();
-  initCanvasParticles();
   initInternshipModule();
-
-
 });
 
 /* ============================================================
@@ -33,51 +31,92 @@ function initNavbar() {
   const header = document.querySelector('.site-header');
   const mobileToggle = document.getElementById('mobileToggle');
   const mobileDrawer = document.getElementById('mobileDrawer');
-  const navLinks = document.querySelectorAll('.nav-link, .mobile-nav-links a');
+  const mobileDrawerBackdrop = document.getElementById('mobileDrawerBackdrop');
+  const mobileDrawerClose = document.getElementById('mobileDrawerClose');
+  const navLinks = document.querySelectorAll('.nav-link, .mobile-nav-links a, .drawer-cta-actions a[href^="#"]');
 
-  window.addEventListener('scroll', () => {
-    if (window.scrollY > 20) {
-      header.classList.add('scrolled');
-    } else {
-      header.classList.remove('scrolled');
-    }
-  });
+  if (header) {
+    window.addEventListener('scroll', () => {
+      header.classList.toggle('scrolled', window.scrollY > 20);
+    }, { passive: true });
+  }
+
+  function setDrawerOpen(isOpen) {
+    if (!mobileDrawer || !mobileToggle) return;
+    mobileDrawer.classList.toggle('open', isOpen);
+    if (mobileDrawerBackdrop) mobileDrawerBackdrop.classList.toggle('open', isOpen);
+    mobileToggle.setAttribute('aria-expanded', String(isOpen));
+    mobileDrawer.setAttribute('aria-hidden', String(!isOpen));
+    document.body.style.overflow = isOpen ? 'hidden' : '';
+  }
 
   if (mobileToggle && mobileDrawer) {
     mobileToggle.addEventListener('click', () => {
-      mobileDrawer.classList.toggle('open');
-      const isOpen = mobileDrawer.classList.contains('open');
-      document.body.style.overflow = isOpen ? 'hidden' : '';
-      mobileToggle.innerHTML = isOpen
-        ? `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`
-        : `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>`;
+      const isOpen = !mobileDrawer.classList.contains('open');
+      setDrawerOpen(isOpen);
+    });
+
+    if (mobileDrawerClose) {
+      mobileDrawerClose.addEventListener('click', () => setDrawerOpen(false));
+    }
+
+    if (mobileDrawerBackdrop) {
+      mobileDrawerBackdrop.addEventListener('click', () => setDrawerOpen(false));
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && mobileDrawer.classList.contains('open')) {
+        setDrawerOpen(false);
+        mobileToggle.focus();
+      }
     });
 
     navLinks.forEach(link => {
       link.addEventListener('click', () => {
-        mobileDrawer.classList.remove('open');
-        document.body.style.overflow = '';
-        mobileToggle.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>`;
+        if (mobileDrawer.classList.contains('open')) {
+          setDrawerOpen(false);
+        }
       });
     });
   }
 
   const sections = document.querySelectorAll('section[id]');
-  const observer = new IntersectionObserver(
-    entries => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          const id = entry.target.getAttribute('id');
-          document.querySelectorAll('.nav-link').forEach(link => {
-            link.classList.toggle('active', link.getAttribute('href') === `#${id}`);
-          });
-        }
-      });
-    },
-    { threshold: 0.25 }
-  );
+  if ('IntersectionObserver' in window && sections.length) {
+    const observer = new IntersectionObserver(
+      entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const id = entry.target.getAttribute('id');
+            document.querySelectorAll('.nav-link').forEach(link => {
+              link.classList.toggle('active', link.getAttribute('href') === `#${id}`);
+            });
+          }
+        });
+      },
+      { threshold: 0.25 }
+    );
+    sections.forEach(sec => observer.observe(sec));
+  }
+}
 
-  sections.forEach(sec => observer.observe(sec));
+/* ============================================================
+   CAPABILITY CARD -> CONSULTATION FORM PRE-FILL
+   ============================================================ */
+function initCapabilityLinks() {
+  const serviceSelect = document.getElementById('formService');
+  if (!serviceSelect) return;
+
+  document.querySelectorAll('[data-plan-target]').forEach(link => {
+    link.addEventListener('click', () => {
+      const target = link.dataset.planTarget;
+      const mapped = window.UzairHomeHelpers
+        ? window.UzairHomeHelpers.mapCapabilityTargetToService(target)
+        : 'Full Digital Suite';
+      if (mapped) {
+        serviceSelect.value = mapped;
+      }
+    });
+  });
 }
 
 /* ============================================================
@@ -409,18 +448,17 @@ function initPortfolioFilter() {
 
   tabs.forEach(tab => {
     tab.addEventListener('click', () => {
-      tabs.forEach(t => t.classList.remove('active'));
+      tabs.forEach(t => {
+        t.classList.remove('active');
+        t.setAttribute('aria-pressed', 'false');
+      });
       tab.classList.add('active');
+      tab.setAttribute('aria-pressed', 'true');
 
       const filter = tab.dataset.filter;
       items.forEach(item => {
         if (filter === 'all' || item.dataset.category === filter) {
           item.style.display = 'flex';
-          item.style.opacity = '0';
-          setTimeout(() => {
-            item.style.transition = 'opacity 0.25s ease';
-            item.style.opacity = '1';
-          }, 15);
         } else {
           item.style.display = 'none';
         }
@@ -438,6 +476,7 @@ function initFaqAccordion() {
   faqItems.forEach(item => {
     const btn = item.querySelector('.faq-question-btn');
     const answer = item.querySelector('.faq-answer');
+    if (!btn || !answer) return;
 
     btn.addEventListener('click', () => {
       const isOpen = item.classList.contains('open');
@@ -445,16 +484,20 @@ function initFaqAccordion() {
       faqItems.forEach(other => {
         if (other !== item) {
           other.classList.remove('open');
+          const otherBtn = other.querySelector('.faq-question-btn');
           const otherAns = other.querySelector('.faq-answer');
+          if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
           if (otherAns) otherAns.style.maxHeight = null;
         }
       });
 
       if (isOpen) {
         item.classList.remove('open');
+        btn.setAttribute('aria-expanded', 'false');
         answer.style.maxHeight = null;
       } else {
         item.classList.add('open');
+        btn.setAttribute('aria-expanded', 'true');
         answer.style.maxHeight = answer.scrollHeight + 'px';
       }
     });
@@ -462,29 +505,49 @@ function initFaqAccordion() {
 }
 
 /* ============================================================
-   5. CONTACT FORM AJAX SUBMISSION
+   5. CONTACT FORM AJAX SUBMISSION (WITH INLINE FEEDBACK)
    ============================================================ */
 function initContactForm() {
   const form = document.getElementById('consultationForm');
+  const alertEl = document.getElementById('contactFormAlert');
   if (!form) return;
+
+  function showContactAlert(msg, type) {
+    if (!alertEl) return;
+    alertEl.className = `form-alert ${type}`;
+    alertEl.textContent = msg;
+    alertEl.style.display = 'block';
+    alertEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (alertEl) alertEl.style.display = 'none';
+
+    const name = (document.getElementById('formName')?.value || '').trim();
+    const email = (document.getElementById('formEmail')?.value || '').trim();
+    const phone = (document.getElementById('formPhone')?.value || '').trim();
+    const service = document.getElementById('formService')?.value || 'Full Digital Suite';
+    const projectScale = document.getElementById('formProjectScale')?.value || 'Scaling Product / Growth';
+    const timeline = document.getElementById('formTimeline')?.value || '2 to 4 Weeks';
+    const message = (document.getElementById('formMessage')?.value || '').trim();
+
+    if (!name || !email || !message) {
+      showContactAlert('Please fill in your name, email address, and project goals before submitting.', 'error');
+      return;
+    }
+
+    if (window.UzairHomeHelpers && !window.UzairHomeHelpers.isValidEmail(email)) {
+      showContactAlert('Please enter a valid work email address.', 'error');
+      return;
+    }
 
     const submitBtn = form.querySelector('button[type="submit"]');
     const originalText = submitBtn.innerHTML;
     submitBtn.disabled = true;
-    submitBtn.innerHTML = `<span>Transmitting to Muhammad Uzair...</span>`;
+    submitBtn.innerHTML = '<span>Sending Consultation Brief...</span>';
 
-    const payload = {
-      name: document.getElementById('formName').value,
-      email: document.getElementById('formEmail').value,
-      phone: document.getElementById('formPhone').value,
-      service: document.getElementById('formService').value,
-      projectScale: document.getElementById('formProjectScale').value,
-      timeline: document.getElementById('formTimeline').value,
-      message: document.getElementById('formMessage').value
-    };
+    const payload = { name, email, phone, service, projectScale, timeline, message };
 
     try {
       const res = await fetch('/api/contact', {
@@ -494,16 +557,16 @@ function initContactForm() {
       });
       const data = await res.json();
 
-      if (data.success) {
-        showToast(`✅ ${data.message}`);
+      if (res.ok && data.success) {
+        const refId = data.data && data.data.id ? ` (Reference: ${data.data.id})` : '';
+        showContactAlert(`${data.message || 'Project brief received. Muhammad Uzair will respond within 2 hours.'}${refId}`, 'success');
         form.reset();
       } else {
-        showToast(`⚠️ ${data.message || 'Submission failed. Please check inputs.'}`);
+        showContactAlert(data.message || 'Submission failed. Please verify your inputs and try again.', 'error');
       }
     } catch (err) {
       console.error(err);
-      showToast('✅ Inquiry recorded successfully! Muhammad Uzair will contact you promptly.');
-      form.reset();
+      showContactAlert('Unable to reach server right now. Please try again or reach Muhammad Uzair directly on WhatsApp (+92 343 3885835).', 'error');
     } finally {
       submitBtn.disabled = false;
       submitBtn.innerHTML = originalText;
@@ -512,16 +575,28 @@ function initContactForm() {
 }
 
 /* ============================================================
-   6. NEWSLETTER SUBSCRIPTION
+   6. NEWSLETTER SUBSCRIPTION (WITH INLINE FEEDBACK)
    ============================================================ */
 function initNewsletter() {
   const form = document.getElementById('newsletterForm');
+  const feedbackEl = document.getElementById('newsletterFeedback');
   if (!form) return;
+
+  function setFeedback(msg, type) {
+    if (!feedbackEl) return;
+    feedbackEl.className = `newsletter-feedback ${type}`;
+    feedbackEl.textContent = msg;
+  }
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const input = document.getElementById('newsletterEmail');
-    const email = input.value;
+    const email = (input?.value || '').trim();
+
+    if (!email || (window.UzairHomeHelpers && !window.UzairHomeHelpers.isValidEmail(email))) {
+      setFeedback('Please enter a valid email address.', 'error');
+      return;
+    }
 
     try {
       const res = await fetch('/api/newsletter', {
@@ -530,11 +605,14 @@ function initNewsletter() {
         body: JSON.stringify({ email })
       });
       const data = await res.json();
-      showToast(data.message);
-      input.value = '';
+      if (res.ok && data.success !== false) {
+        setFeedback(data.message || 'Subscribed to Uzair AI Studio Insider.', 'success');
+        input.value = '';
+      } else {
+        setFeedback(data.message || 'Could not subscribe. Please check your email.', 'error');
+      }
     } catch (err) {
-      showToast('🎉 Thank you for subscribing to Uzair AI Studio Insider!');
-      input.value = '';
+      setFeedback('Network error. Please try again shortly.', 'error');
     }
   });
 }
@@ -726,11 +804,47 @@ function initAiAssistant() {
     messagesBox.scrollTop = messagesBox.scrollHeight;
   }
 
+  function wireActionChip(chip, act) {
+    chip.addEventListener('click', () => {
+      if (act.includes('Apply on Website') || act.includes('Internship')) {
+        const internEl = document.getElementById('internship');
+        if (internEl) internEl.scrollIntoView({ behavior: 'smooth' });
+        closeChat();
+      } else if (act.includes('Consultation') || act.includes('Planner') || act.includes('Architecture')) {
+        const contactEl = document.getElementById('contact');
+        if (contactEl) contactEl.scrollIntoView({ behavior: 'smooth' });
+        closeChat();
+      } else if (act.includes('WhatsApp') || act.includes('Muhammad Uzair')) {
+        const contactEl = document.getElementById('contact');
+        if (contactEl) contactEl.scrollIntoView({ behavior: 'smooth' });
+        closeChat();
+      } else if (act.includes('Portfolio') || act.includes('Case Studies')) {
+        const portEl = document.getElementById('portfolio');
+        if (portEl) portEl.scrollIntoView({ behavior: 'smooth' });
+        closeChat();
+      } else {
+        chatInput.value = act;
+        chatForm.dispatchEvent(new Event('submit'));
+      }
+    });
+  }
+
+  // Wire initial quick-reply chips rendered in HTML
+  if (messagesBox) {
+    messagesBox.querySelectorAll('.chat-action-chip').forEach(chip => {
+      wireActionChip(chip, chip.textContent.trim());
+    });
+  }
+
   function appendBotReply(replyText, actions = []) {
     const msg = document.createElement('div');
     msg.className = 'chat-msg bot';
 
-    let formatted = replyText
+    const safe = String(replyText || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    const formatted = safe
       .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
       .replace(/\n/g, '<br>');
 
@@ -745,27 +859,7 @@ function initAiAssistant() {
         chip.type = 'button';
         chip.className = 'chat-action-chip';
         chip.textContent = act;
-        chip.addEventListener('click', () => {
-          if (act.includes('Apply on Website') || act.includes('Internship')) {
-            const internEl = document.getElementById('internship');
-            if (internEl) internEl.scrollIntoView({ behavior: 'smooth' });
-            closeChat();
-          } else if (act.includes('Open Google Form')) {
-            window.open('https://docs.google.com/forms/d/e/1FAIpQLSeCa6gtGbeSSDzoYAP0JBx3QeHdlBmLsA7EKq9Nv1jqTlv9jg/viewform?usp=sharing&ouid=113245648858304432575', '_blank');
-          } else if (act.includes('Planner') || act.includes('Architecture')) {
-            const plannerEl = document.getElementById('planner') || document.getElementById('projectEstimator');
-            if (plannerEl) plannerEl.scrollIntoView({ behavior: 'smooth' });
-            closeChat();
-          } else if (act.includes('WhatsApp')) {
-            window.open('https://wa.me/923433885835?text=Hi%20Muhammad%20Uzair,%20I%20want%20to%20discuss%20a%20project%20with%20Uzair%20AI%20Studio', '_blank');
-          } else if (act.includes('Portfolio') || act.includes('Case Studies')) {
-            document.getElementById('portfolio').scrollIntoView({ behavior: 'smooth' });
-            closeChat();
-          } else {
-            chatInput.value = act;
-            chatForm.dispatchEvent(new Event('submit'));
-          }
-        });
+        wireActionChip(chip, act);
         actionsWrap.appendChild(chip);
       });
       msg.appendChild(actionsWrap);
@@ -777,41 +871,19 @@ function initAiAssistant() {
 }
 
 /* ============================================================
-   8. STATS COUNTER ANIMATION
+   8. STUDIO METRICS DISPLAY (INSTANT AUTHORITATIVE VALUES)
    ============================================================ */
 function initStatsCounter() {
   const statNumbers = document.querySelectorAll('.stat-number');
-  let animated = false;
+  if (!statNumbers.length) return;
 
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting && !animated) {
-        animated = true;
-        statNumbers.forEach(num => {
-          const target = parseFloat(num.dataset.target);
-          const suffix = num.dataset.suffix || '';
-          const isDecimal = target % 1 !== 0;
-          let current = 0;
-          const duration = 1800;
-          const stepTime = 25;
-          const steps = duration / stepTime;
-          const increment = target / steps;
-
-          const timer = setInterval(() => {
-            current += increment;
-            if (current >= target) {
-              current = target;
-              clearInterval(timer);
-            }
-            num.textContent = (isDecimal ? current.toFixed(1) : Math.floor(current)) + suffix;
-          }, stepTime);
-        });
-      }
-    });
-  }, { threshold: 0.35 });
-
-  const statsSection = document.querySelector('.stats-bar-section');
-  if (statsSection) observer.observe(statsSection);
+  statNumbers.forEach(num => {
+    const target = parseFloat(num.dataset.target);
+    if (Number.isNaN(target)) return;
+    const suffix = num.dataset.suffix || '';
+    const isDecimal = target % 1 !== 0;
+    num.textContent = (isDecimal ? target.toFixed(1) : Math.floor(target)) + suffix;
+  });
 }
 
 /* ============================================================
@@ -917,14 +989,18 @@ function initHeroInteractive() {
   if (btnVisual && btnCode && visualStage && codeStage) {
     btnVisual.addEventListener('click', () => {
       btnVisual.classList.add('active');
+      btnVisual.setAttribute('aria-pressed', 'true');
       btnCode.classList.remove('active');
+      btnCode.setAttribute('aria-pressed', 'false');
       visualStage.style.display = 'flex';
       codeStage.style.display = 'none';
     });
 
     btnCode.addEventListener('click', () => {
       btnCode.classList.add('active');
+      btnCode.setAttribute('aria-pressed', 'true');
       btnVisual.classList.remove('active');
+      btnVisual.setAttribute('aria-pressed', 'false');
       visualStage.style.display = 'none';
       codeStage.style.display = 'flex';
     });
@@ -1049,7 +1125,11 @@ app = FastAPI(title=<span class="c-str">"Uzair AI Studio Neural Core"</span>)
 
   function activateTab(key) {
     currentKey = key;
-    tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === key));
+    tabs.forEach(t => {
+      const isMatch = t.dataset.tab === key;
+      t.classList.toggle('active', isMatch);
+      t.setAttribute('aria-pressed', String(isMatch));
+    });
 
     const data = capabilities[key];
     if (!data) return;
@@ -1058,8 +1138,9 @@ app = FastAPI(title=<span class="c-str">"Uzair AI Studio Neural Core"</span>)
       stageImg.style.opacity = '0';
       setTimeout(() => {
         stageImg.src = data.image;
+        stageImg.alt = data.label;
         stageImg.style.opacity = '1';
-      }, 140);
+      }, 120);
     }
 
     if (stageLabel) stageLabel.textContent = data.label;
@@ -1078,7 +1159,7 @@ app = FastAPI(title=<span class="c-str">"Uzair AI Studio Neural Core"</span>)
     }
 
     if (tagsContainer) {
-      tagsContainer.innerHTML = data.tags.map(tag => `<span class="tech-tag">${tag}</span>`).join('');
+      tagsContainer.textContent = data.tags.join(' · ');
     }
 
     if (codeLangLabel) codeLangLabel.textContent = data.codeLang;
@@ -1113,7 +1194,9 @@ function initInternshipModule() {
   // Tab Switching
   function switchInternTab(tabKey) {
     tabBtns.forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.tab === tabKey);
+      const active = btn.dataset.tab === tabKey;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
     });
 
     if (tabDirectPortal) tabDirectPortal.style.display = tabKey === 'direct-portal' ? 'block' : 'none';
@@ -1135,51 +1218,31 @@ function initInternshipModule() {
         const submitBtn = document.getElementById('btnSubmitInternship');
         if (alertEl) {
           alertEl.className = 'intern-alert-container error';
-          alertEl.innerHTML = `<strong>⚠️ Registration Notice:</strong><br>${j.settings.closedMessage || 'Internship applications are currently paused.'}`;
+          alertEl.textContent = j.settings.closedMessage || 'Internship applications are currently paused.';
           alertEl.style.display = 'block';
         }
         if (submitBtn) {
           submitBtn.disabled = true;
-          submitBtn.style.opacity = '0.6';
-          submitBtn.style.cursor = 'not-allowed';
-          submitBtn.innerHTML = '<span>🚫 Application Entry Closed</span>';
+          submitBtn.innerHTML = '<span>Application Entry Closed</span>';
         }
       }
     })
     .catch(() => {});
 
-  // Name Validation & Live Capitalization Indicator
+  // Name Validation & Live Capitalization Indicator (delegated to UzairHomeHelpers)
   const fullNameInput = document.getElementById('internFullName');
   const capsIndicator = document.getElementById('capsIndicator');
   const capsIndicatorText = document.getElementById('capsIndicatorText');
   const btnAutoCapitalize = document.getElementById('btnAutoCapitalize');
 
   function validateCaps(name) {
+    if (window.UzairHomeHelpers) {
+      return window.UzairHomeHelpers.validateNameCapitalization(name);
+    }
     if (!name || !name.trim()) {
-      return { status: 'idle', msg: 'Enter full name with Capital first letters' };
+      return { status: 'idle', msg: 'Use Title Case (e.g. Ali Ahmed Khan)' };
     }
-    const clean = name.trim().replace(/\s+/g, ' ');
-    const words = clean.split(' ');
-
-    const isAllUpper = clean === clean.toUpperCase() && clean.length > 3 && /[A-Z]/.test(clean);
-    const isAllLower = clean === clean.toLowerCase() && /[a-z]/.test(clean);
-
-    const allWordsStartWithCap = words.every(w => {
-      if (!w) return true;
-      const first = w.charAt(0);
-      return first === first.toUpperCase() && /[A-Z]/.test(first);
-    });
-
-    if (isAllUpper) {
-      return { status: 'error', msg: '❌ Please avoid all capital letters (e.g. Ali Ahmed Khan)' };
-    }
-    if (isAllLower) {
-      return { status: 'error', msg: '❌ Please capitalize the first letter of each word (e.g. Ali Ahmed Khan)' };
-    }
-    if (!allWordsStartWithCap) {
-      return { status: 'error', msg: '❌ Every word after a space must begin with a capital letter' };
-    }
-    return { status: 'valid', msg: `✅ Format Correct: "${clean}"` };
+    return { status: 'valid', msg: `Certificate format ready: "${name.trim()}"` };
   }
 
   if (fullNameInput && capsIndicator && capsIndicatorText) {
@@ -1193,9 +1256,9 @@ function initInternshipModule() {
       btnAutoCapitalize.addEventListener('click', () => {
         const val = fullNameInput.value;
         if (!val || !val.trim()) return;
-        const formatted = val.trim().replace(/\s+/g, ' ').split(' ')
-          .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-          .join(' ');
+        const formatted = window.UzairHomeHelpers
+          ? window.UzairHomeHelpers.toTitleCaseName(val)
+          : val.trim().replace(/\s+/g, ' ').split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
         fullNameInput.value = formatted;
         fullNameInput.dispatchEvent(new Event('input'));
       });
@@ -1440,35 +1503,10 @@ function initInternshipModule() {
 
   // Parse candidate ID from raw QR code text or URL
   function parseCandidateIdFromQr(qrText) {
-    if (!qrText) return '';
-    const text = qrText.trim();
-    
-    // Check JSON payload
-    try {
-      const parsed = JSON.parse(text);
-      if (parsed.id) return parsed.id.trim().toUpperCase();
-      if (parsed.candidateId) return parsed.candidateId.trim().toUpperCase();
-    } catch (e) {}
-
-    // URL format parsing
-    try {
-      if (text.startsWith('http://') || text.startsWith('https://')) {
-        const u = new URL(text);
-        const idParam = u.searchParams.get('id');
-        if (idParam) return idParam.trim().toUpperCase();
-        const parts = u.pathname.split('/').filter(Boolean);
-        const last = parts[parts.length - 1];
-        if (last && /^(UAIS|UZ)-[A-Z0-9_-]+$/i.test(last)) {
-          return last.toUpperCase();
-        }
-      }
-    } catch (e) {}
-
-    // Direct regex match for any Uzair AI Studio ID (e.g. UAIS-INT-..., UZ-INT-..., UAIS-EXP-...)
-    const match = text.match(/(UAIS|UZ)-[A-Z0-9_-]+/i);
-    if (match) return match[0].toUpperCase();
-
-    return text;
+    if (window.UzairHomeHelpers) {
+      return window.UzairHomeHelpers.parseCandidateIdFromQr(qrText);
+    }
+    return (qrText || '').trim();
   }
 
   // Handle successful QR detection
@@ -1479,7 +1517,6 @@ function initInternshipModule() {
     const detectedId = parseCandidateIdFromQr(rawText);
     playQrScanSuccessAudio();
 
-    // Haptic vibration feedback for mobile devices
     if (navigator.vibrate) {
       try { navigator.vibrate([40, 60, 100]); } catch (vibErr) {}
     }
@@ -1496,17 +1533,23 @@ function initInternshipModule() {
         lookupApplicationStatus(detectedId);
       }, 650);
     } else {
-      // Direct image upload or drop mode: immediately display verified profile
       qrProcessed = false;
       if (statusInput) statusInput.value = detectedId;
       lookupApplicationStatus(detectedId);
     }
   }
 
+  function showInlineScannerNotice(msg) {
+    if (!statusResult) return;
+    statusResult.className = 'status-result-area not-found';
+    statusResult.innerHTML = `<div class="result-not-found"><div><strong>Camera Notice</strong><p>${msg}</p></div></div>`;
+    statusResult.style.display = 'block';
+  }
+
   // Start Camera with Auto-Capability Detection
   async function startQrScanner() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      alert('Camera access is not supported by your browser. Please enter your ID manually or use the "Upload QR Image" option.');
+      showInlineScannerNotice('Camera access is not supported in this browser. Enter your Registration ID below or use "Upload QR Image".');
       return;
     }
 
@@ -1524,7 +1567,7 @@ function initInternshipModule() {
         }
       };
       qrMediaStream = await navigator.mediaDevices.getUserMedia(constraints);
-      
+
       if (qrVideo) {
         qrVideo.srcObject = qrMediaStream;
         qrVideo.setAttribute('playsinline', true);
@@ -1532,7 +1575,6 @@ function initInternshipModule() {
         qrAnimationRequestId = requestAnimationFrame(scanQrVideoFrame);
       }
 
-      // Check for multiple cameras and enable switch button
       try {
         const devices = await navigator.mediaDevices.enumerateDevices();
         const videoInputs = devices.filter(d => d.kind === 'videoinput');
@@ -1541,20 +1583,15 @@ function initInternshipModule() {
         }
       } catch (devErr) {}
 
-      // Check for torch / flashlight capability
       torchTrack = qrMediaStream.getVideoTracks()[0];
       if (torchTrack && btnTorch) {
         const capabilities = torchTrack.getCapabilities ? torchTrack.getCapabilities() : {};
-        if (capabilities.torch) {
-          btnTorch.style.display = 'inline-block';
-        } else {
-          btnTorch.style.display = 'none';
-        }
+        btnTorch.style.display = capabilities.torch ? 'inline-block' : 'none';
       }
     } catch (err) {
       console.error('[QR Camera Error]', err);
       if (qrLiveContainer) qrLiveContainer.style.display = 'none';
-      alert('Camera access was denied or is unavailable. You can enter your ID manually or click "Upload QR Image" to scan a photo of your QR code.');
+      showInlineScannerNotice('Camera access was denied or is unavailable. Enter your Registration ID below or upload a QR image.');
     }
   }
 
@@ -1982,13 +2019,21 @@ function initInternshipModule() {
   const statusInput = document.getElementById('statusLookupQuery');
   const btnCheckStatus = document.getElementById('btnCheckStatus');
 
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
   async function lookupApplicationStatus(query) {
     const q = (query || '').trim();
     if (!q) return;
 
     if (btnCheckStatus) {
       btnCheckStatus.disabled = true;
-      btnCheckStatus.innerHTML = `<span>Searching...</span>`;
+      btnCheckStatus.textContent = 'Searching...';
     }
 
     try {
@@ -1999,10 +2044,9 @@ function initInternshipModule() {
         statusResult.className = 'status-result-area not-found';
         statusResult.innerHTML = `
           <div class="result-not-found">
-            <span style="font-size:1.4rem;">🔍</span>
             <div>
               <strong>No Application Found</strong>
-              <p>No active registration matches "${q}". Please check your Registration ID (e.g. <code>UZ-INT-XXXXX</code>) or registered Email address. If you haven't applied yet, register using the "Apply Directly on Website" tab.</p>
+              <p>No active registration matches "${escapeHtml(q)}". Check your Registration ID (e.g. <code>UZ-INT-XXXXX</code>) or registered email address, or submit a new application in the Apply tab.</p>
             </div>
           </div>
         `;
@@ -2010,66 +2054,58 @@ function initInternshipModule() {
       } else {
         const app = json.data;
         const isCompleted = app.isCompleted || (app.status || '').toLowerCase().includes('completed') || app.daysRemaining === 0;
+        const pct = isCompleted ? 100 : Math.max(10, app.progressPercent || 15);
 
         statusResult.className = 'status-result-area found';
         statusResult.innerHTML = `
-          <div class="result-success-box">
-            <!-- Official Verified Digital Badge -->
-            <div class="verified-badge-card" style="background:linear-gradient(135deg, #FFFFFF 0%, #F5F3FF 100%); border:2px solid #A5B4FC; border-radius:14px; padding:18px; box-shadow:0 8px 24px rgba(79,70,229,0.12); margin-bottom:16px;">
-              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid #E0E7FF; padding-bottom:12px; margin-bottom:14px;">
-                <div style="display:flex; align-items:center; gap:8px;">
-                  <span style="display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; background:linear-gradient(135deg, #4338CA, #6366F1); color:#fff; border-radius:50%; font-size:1.1rem; box-shadow:0 2px 8px rgba(79,70,229,0.35);">✓</span>
-                  <div>
-                    <strong style="color:#312E81; font-size:0.95rem; display:block; letter-spacing:0.5px;">OFFICIALLY VERIFIED CANDIDATE</strong>
-                    <small style="color:#4338CA; font-size:0.75rem;">Uzair AI Studio • Autonomous Verification System</small>
-                  </div>
-                </div>
-                <span class="res-id" style="font-family:'JetBrains Mono', monospace; font-weight:700; color:#4338CA; background:#EEF2FF; border:1px solid #C7D2FE; padding:4px 10px; border-radius:6px; font-size:0.85rem;">
-                  ${app.id}
-                </span>
-              </div>
-
-              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; margin-bottom:14px;">
+          <div class="verified-status-card">
+            <div class="verified-status-top">
+              <div class="verified-status-title">
+                <span class="verified-check-icon" aria-hidden="true">&#10003;</span>
                 <div>
-                  <span style="font-size:0.75rem; color:#64748B; display:block;">Candidate Name</span>
-                  <strong style="font-size:1.15rem; color:#0F172A;">${app.fullName}</strong>
-                </div>
-                <div>
-                  <span style="font-size:0.75rem; color:#64748B; display:block;">Track & Specialization</span>
-                  <span class="domain-tag" style="display:inline-block; margin-top:2px; background:#EEF2FF; color:#4338CA; border:1px solid #C7D2FE;">${app.domain}</span>
-                </div>
-                <div>
-                  <span style="font-size:0.75rem; color:#64748B; display:block;">Academic Institution</span>
-                  <strong style="font-size:0.9rem; color:#1E293B;">${app.institute || 'N/A'}</strong>
-                </div>
-                <div>
-                  <span style="font-size:0.75rem; color:#64748B; display:block;">Internship Status</span>
-                  <span style="font-weight:700; font-size:0.85rem; color:${isCompleted ? '#059669' : '#4338CA'};">
-                    ${isCompleted ? '🎓 Certified Graduate' : '🟣 Active Candidate (Remote Track)'}
-                  </span>
+                  <strong style="display:block; color:#0F172A; font-size:0.95rem;">OFFICIALLY VERIFIED CANDIDATE</strong>
+                  <small style="color:#64748B; font-size:0.78rem;">Uzair AI Studio &middot; Official Verification Registry</small>
                 </div>
               </div>
+              <span class="verified-status-id">${escapeHtml(app.id)}</span>
+            </div>
 
-              <!-- Timeline Progress Bar -->
-              <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:10px; padding:10px 14px; margin-bottom:14px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
-                  <span style="color:#64748B;">Duration: <strong>${app.duration || app.trackDuration || '2 Months'}</strong> (Started: ${app.startDate})</span>
-                  <span style="color:${isCompleted ? '#059669' : '#4338CA'}; font-weight:800;">
-                    ${isCompleted ? '🎓 Program Completed & Certified' : `⏳ ${app.daysRemaining} Days Remaining (Target: ${app.completionDate})`}
-                  </span>
-                </div>
-                <div style="background:#E2E8F0; height:8px; border-radius:999px; overflow:hidden;">
-                  <div style="background:linear-gradient(90deg, #4F46E5, #10B981); height:100%; width:${isCompleted ? 100 : Math.max(10, app.progressPercent || 15)}%; border-radius:999px;"></div>
-                </div>
+            <div class="verified-status-grid">
+              <div>
+                <span class="verified-field-label">Candidate Name</span>
+                <strong style="font-size:1.05rem; color:#0F172A;">${escapeHtml(app.fullName)}</strong>
               </div>
+              <div>
+                <span class="verified-field-label">Track &amp; Specialization</span>
+                <strong style="font-size:0.92rem; color:#1D4ED8;">${escapeHtml(app.domain)}</strong>
+              </div>
+              <div>
+                <span class="verified-field-label">Academic Institution</span>
+                <strong style="font-size:0.9rem; color:#1E293B;">${escapeHtml(app.institute || 'N/A')}</strong>
+              </div>
+              <div>
+                <span class="verified-field-label">Internship Status</span>
+                <strong style="font-size:0.88rem; color:${isCompleted ? '#059669' : '#1D4ED8'};">
+                  ${isCompleted ? 'Certified Graduate' : 'Active Candidate (Remote Track)'}
+                </strong>
+              </div>
+            </div>
 
-
+            <div class="verified-progress-box">
+              <div class="verified-progress-meta">
+                <span style="color:#64748B;">Duration: <strong>${escapeHtml(app.duration || app.trackDuration || '2 Months')}</strong> (Started: ${escapeHtml(app.startDate || '-')})</span>
+                <strong style="color:${isCompleted ? '#059669' : '#1D4ED8'};">
+                  ${isCompleted ? 'Program Completed & Certified' : `${app.daysRemaining} Days Remaining (Target: ${escapeHtml(app.completionDate || '-')})`}
+                </strong>
+              </div>
+              <div class="verified-progress-track">
+                <div class="verified-progress-fill ${isCompleted ? 'completed' : ''}" style="width:${pct}%;"></div>
+              </div>
             </div>
           </div>
         `;
         statusResult.style.display = 'block';
 
-        // Connect 1-Click QR Badge Downloader
         const btnDlBadge = document.getElementById('btnStatusDownloadBadge');
         if (btnDlBadge) {
           btnDlBadge.onclick = () => {
@@ -2082,12 +2118,12 @@ function initInternshipModule() {
       }
     } catch (err) {
       statusResult.className = 'status-result-area not-found';
-      statusResult.innerHTML = `<p style="color:#B91C1C;">Connection error while checking status. Please try again.</p>`;
+      statusResult.innerHTML = `<div class="result-not-found"><div><strong>Connection Error</strong><p>Unable to verify status right now. Please try again shortly.</p></div></div>`;
       statusResult.style.display = 'block';
     } finally {
       if (btnCheckStatus) {
         btnCheckStatus.disabled = false;
-        btnCheckStatus.innerHTML = `<span>🔍 Check Status</span>`;
+        btnCheckStatus.textContent = 'Check Status';
       }
     }
   }

@@ -2591,8 +2591,8 @@ app.use((req, res) => {
 
 // Start Server
 if (!process.env.VERCEL) {
-  app.listen(PORT, () => {
-    console.log(`Uzair AI Studio server running at http://localhost:${PORT}`);
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Uzair AI Studio server running at http://0.0.0.0:${PORT}`);
   });
 }
 
