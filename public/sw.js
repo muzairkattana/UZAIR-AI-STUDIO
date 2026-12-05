@@ -6,7 +6,7 @@
  * Pre-caches shells, offline document templates, and assets.
  */
 
-const CACHE_NAME = 'uzair-studio-v35';
+const CACHE_NAME = 'uzair-studio-v36';
 
 const PRECACHE_URLS = [
   // App Shells
@@ -137,10 +137,44 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. Static Assets (CSS, JS, Images, Fonts) - Cache-first with network refresh
+  // 2. Live API requests that must NEVER be served stale from Service Worker cache
   if (
-    url.pathname.endsWith('.css') ||
-    url.pathname.endsWith('.js') ||
+    url.pathname === '/api/admin/settings' ||
+    url.pathname === '/api/internship/settings' ||
+    url.pathname === '/api/admin/verify-session' ||
+    url.pathname === '/api/admin/stats'
+  ) {
+    event.respondWith(
+      fetch(req, { cache: 'no-store' }).catch(() => new Response(JSON.stringify({
+        offline: true,
+        success: false,
+        message: 'Unable to reach server for live settings.'
+      }), {
+        status: 503,
+        headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }
+      }))
+    );
+    return;
+  }
+
+  // 3. Scripts & Stylesheets - Network-first with cache fallback so fixes apply immediately
+  if (url.pathname.endsWith('.css') || url.pathname.endsWith('.js')) {
+    event.respondWith(
+      fetch(req)
+        .then((networkRes) => {
+          if (networkRes && networkRes.status === 200) {
+            const resClone = networkRes.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, resClone));
+          }
+          return networkRes;
+        })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  // 4. Static Media & Manifests (Images, SVG, JSON) - Cache-first with background refresh
+  if (
     url.pathname.endsWith('.png') ||
     url.pathname.endsWith('.jpg') ||
     url.pathname.endsWith('.svg') ||
@@ -149,7 +183,6 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       caches.match(req).then((cached) => {
         if (cached) {
-          // Fetch updated version in background
           fetch(req).then((networkRes) => {
             if (networkRes && networkRes.status === 200) {
               caches.open(CACHE_NAME).then((cache) => cache.put(req, networkRes));
@@ -170,7 +203,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. API requests: Network first with cache mirror fallback
+  // 5. Other API requests: Network first with cache mirror fallback
   if (url.pathname.startsWith('/api/')) {
     event.respondWith(
       fetch(req)
@@ -184,10 +217,10 @@ self.addEventListener('fetch', (event) => {
         .catch(async () => {
           const cached = await caches.match(req);
           if (cached) return cached;
-          return new Response(JSON.stringify({ 
-            offline: true, 
-            success: false, 
-            message: 'Device is offline. Using IndexedDB local database.' 
+          return new Response(JSON.stringify({
+            offline: true,
+            success: false,
+            message: 'Device is offline. Using IndexedDB local database.'
           }), {
             headers: { 'Content-Type': 'application/json' }
           });

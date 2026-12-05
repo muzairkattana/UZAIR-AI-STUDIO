@@ -3,28 +3,25 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, interactive-widget=resizes-content">
-  <title>Uzair AI Studio | Premier Software House, Mobile Apps &amp; AI Engineering</title>
+  <title>Uzair AI Studio | Software House, Mobile Apps &amp; AI Engineering</title>
 
   <meta name="description" content="Uzair AI Studio, founded by Muhammad Uzair in Mardan, KPK, Pakistan, engineers custom enterprise software, mobile applications, modern web platforms, and intelligent AI automation.">
   <meta name="keywords" content="Uzair AI Studio, Muhammad Uzair, Software House Mardan, Mobile App Development, Web Development, AI Automation, Flutter, React, Next.js, Python">
   <meta name="author" content="Muhammad Uzair - Uzair AI Studio">
 
-  <!-- Open Graph / Meta -->
   <meta property="og:title" content="Uzair AI Studio — Software House &amp; AI Engineering">
   <meta property="og:description" content="Custom software, cross-platform mobile apps, and autonomous AI systems built by Muhammad Uzair and senior engineering squads.">
   <meta property="og:image" content="/assets/facebook_page_cover_photo.png">
   <meta property="og:type" content="website">
 
-  <!-- Favicon -->
   <link rel="icon" type="image/png" href="/assets/uzairaistudio.png">
 
-  <!-- Typography: Plus Jakarta Sans, DM Sans, JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Dedicated Main Page Stylesheet -->
-  <link rel="stylesheet" href="/css/home.css?v=2.0">
+  <link rel="stylesheet" href="/css/home.css?v=5.0">
+  <link rel="stylesheet" href="/css/pages.css?v=5.1">
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -33,7 +30,7 @@
   <header class="site-header">
     <div class="container nav-wrapper">
       <!-- Zone 1: Single-Line Brand Lockup -->
-      <a href="#hero" class="brand-logo" aria-label="Uzair AI Studio Home">
+      <a href="/" class="brand-logo" aria-label="Uzair AI Studio Home">
         <img src="/assets/uzairaistudio.png" alt="Uzair AI Studio Logo" class="brand-icon" width="34" height="34" referrerpolicy="no-referrer">
         <span class="brand-name">Uzair <span>AI Studio</span></span>
       </a>
@@ -41,17 +38,17 @@
       <!-- Zone 2: 5 Concise Single-Line Navigation Links -->
       <nav aria-label="Primary Navigation">
         <ul class="nav-menu">
-          <li><a href="#services" class="nav-link">Capabilities</a></li>
-          <li><a href="#portfolio" class="nav-link">Case Studies</a></li>
-          <li><a href="#process" class="nav-link">Process</a></li>
-          <li><a href="#internship" class="nav-link">Internship</a></li>
-          <li><a href="/intern-portal" class="nav-link nav-link-portal">Intern Portal</a></li>
+          <li><a href="/services" class="nav-link">Services</a></li>
+          <li><a href="/case-studies" class="nav-link">Case Studies</a></li>
+          <li><a href="/planner" class="nav-link">Planner</a></li>
+          <li><a href="/internship" class="nav-link">Internship</a></li>
+          <li><a href="/about" class="nav-link">About</a></li>
         </ul>
       </nav>
 
       <!-- Zone 3: Single Primary Action + Mobile Trigger -->
       <div class="nav-actions">
-        <a href="#contact" class="btn btn-primary btn-sm btn-nav-cta">Start Project</a>
+        <a href="/contact" class="btn btn-primary btn-sm btn-nav-cta">Start Project</a>
         <button
           type="button"
           class="mobile-toggle"
@@ -70,11 +67,11 @@
     </div>
   </header>
 
-  <!-- Mobile Drawer Backdrop & Slide-Over Navigation -->
+  <!-- Mobile Slide-Over Navigation Drawer -->
   <div class="mobile-drawer-backdrop" id="mobileDrawerBackdrop" aria-hidden="true"></div>
   <aside class="mobile-nav-drawer" id="mobileDrawer" aria-label="Mobile Navigation" aria-hidden="true">
     <div class="mobile-drawer-header">
-      <a href="#hero" class="brand-logo">
+      <a href="/" class="brand-logo">
         <img src="/assets/uzairaistudio.png" alt="Uzair AI Studio Logo" class="brand-icon" width="32" height="32" referrerpolicy="no-referrer">
         <span class="brand-name">Uzair <span>AI Studio</span></span>
       </a>
@@ -87,69 +84,81 @@
     </div>
 
     <ul class="mobile-nav-links">
-      <li><a href="#services"><span class="drawer-num">01</span> Capabilities</a></li>
-      <li><a href="#portfolio"><span class="drawer-num">02</span> Case Studies</a></li>
-      <li><a href="#process"><span class="drawer-num">03</span> Delivery Process</a></li>
-      <li><a href="#internship"><span class="drawer-num">04</span> Internship &amp; Fellowship</a></li>
-      <li><a href="/intern-portal"><span class="drawer-num">05</span> Intern Portal</a></li>
-      <li><a href="#contact"><span class="drawer-num">06</span> Project Consultation</a></li>
+      <li><a href="/"><span class="drawer-num">01</span> Home</a></li>
+      <li><a href="/services"><span class="drawer-num">02</span> Services &amp; Models</a></li>
+      <li><a href="/industries"><span class="drawer-num">03</span> Industries &amp; Solutions</a></li>
+      <li><a href="/case-studies"><span class="drawer-num">04</span> Case Studies</a></li>
+      <li><a href="/planner"><span class="drawer-num">05</span> Architecture Planner</a></li>
+      <li><a href="/insights"><span class="drawer-num">06</span> Engineering Insights</a></li>
+      <li><a href="/security"><span class="drawer-num">07</span> Security &amp; SLA</a></li>
+      <li><a href="/client-portal"><span class="drawer-num">08</span> Client Project Tracker</a></li>
+      <li><a href="/internship"><span class="drawer-num">09</span> Internship Program</a></li>
+      <li><a href="/about"><span class="drawer-num">10</span> About &amp; Careers</a></li>
+      <li><a href="/contact"><span class="drawer-num">11</span> Contact Studio</a></li>
     </ul>
 
     <div class="drawer-cta-actions">
-      <a href="#contact" class="btn btn-primary btn-block">Start Project</a>
+      <a href="/planner" class="btn btn-primary btn-block">Scope Your Project</a>
       <a
         href="https://wa.me/923433885835?text=Hello%20Muhammad%20Uzair,%20I%20am%20interested%20in%20Uzair%20AI%20Studio%20services"
         target="_blank"
         rel="noopener noreferrer"
         class="btn btn-whatsapp btn-block"
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.35.14 11.92c0 2.1.55 4.15 1.59 5.96L0 24l6.29-1.65a11.87 11.87 0 0 0 5.77 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.17-3.47-8.42zM12.07 21.8h-.01a9.87 9.87 0 0 1-5.04-1.38l-.36-.21-3.73.98.99-3.64-.24-.37a9.84 9.84 0 0 1-1.52-5.26c0-5.46 4.44-9.9 9.91-9.9 2.65 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.44 9.88-9.9 9.88zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/></svg>
         <span>WhatsApp: +92 343 3885835</span>
       </a>
       <div class="drawer-founder-sub">
         Lead Architect: <strong>Muhammad Uzair</strong><br>
         Mardan, KPK, Pakistan &middot; kmuzairkhan123@gmail.com
       </div>
+      <div class="drawer-social-section" aria-label="Uzair AI Studio Social Platforms">
+        <span class="drawer-social-label">Follow Uzair AI Studio</span>
+        <div class="drawer-social-row">
+          <a href="https://www.linkedin.com/company/uzairaistudio" target="_blank" rel="noopener noreferrer" class="social-icon-btn social-linkedin" aria-label="Uzair AI Studio on LinkedIn" title="LinkedIn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
+          </a>
+          <a href="https://www.facebook.com/profile.php?id=61592068793799" target="_blank" rel="noopener noreferrer" class="social-icon-btn social-facebook" aria-label="Uzair AI Studio on Facebook" title="Facebook">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"/></svg>
+          </a>
+          <a href="https://www.threads.com/@uzairaistudio" target="_blank" rel="noopener noreferrer" class="social-icon-btn social-threads" aria-label="Uzair AI Studio on Threads" title="Threads">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32L7.734 7.847c.98-1.454 2.568-2.256 4.478-2.256h.044c3.194.02 5.097 1.975 5.287 5.388.108.046.216.094.321.142 1.49.7 2.58 1.761 3.154 3.07.797 1.82.871 4.79-1.548 7.158-1.85 1.81-4.094 2.628-7.277 2.65Zm1.003-11.69c-.242 0-.487.007-.739.021-1.836.103-2.98.946-2.916 2.143.067 1.256 1.452 1.839 2.784 1.767 1.224-.065 2.818-.543 3.086-3.71a10.5 10.5 0 0 0-2.215-.221z"/></svg>
+          </a>
+          <a href="https://www.instagram.com/uzairaistudio/" target="_blank" rel="noopener noreferrer" class="social-icon-btn social-instagram" aria-label="Uzair AI Studio on Instagram" title="Instagram">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+          </a>
+        </div>
+      </div>
     </div>
   </aside>
 
   <main id="main-content">
-    <!-- HERO SECTION -->
+    <!-- 1. EXECUTIVE HERO SECTION -->
     <section class="hero-section" id="hero">
       <div class="container hero-grid">
-        <!-- Left Value Proposition -->
         <div class="hero-left">
-          <span class="eyebrow">Uzair AI Studio &middot; Software House &amp; AI Lab</span>
+          <span class="eyebrow">Uzair AI Studio &middot; Software House &amp; AI Engineering</span>
 
           <h1 class="hero-title">
             Engineering <span class="accent-text">Intelligent Software</span>, Mobile Apps &amp; Scaled Cloud Systems.
           </h1>
 
           <p class="hero-subtitle">
-            Founded and led by <strong>Muhammad Uzair</strong> in Mardan, KPK, Pakistan. We partner with startups and enterprises worldwide to architect, build, and launch resilient digital products.
+            Founded by <strong>Muhammad Uzair</strong> in Mardan, KPK, Pakistan. We partner with startups and enterprises across 14 countries to architect, build, and launch production digital products with 100% IP transfer.
           </p>
 
           <div class="hero-cta-group">
-            <a href="#contact" class="btn btn-primary btn-lg">Start a Project</a>
-            <a
-              href="https://wa.me/923433885835?text=Hi%20Muhammad%20Uzair,%20I%20would%20like%20to%20discuss%20a%20new%20project"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="btn btn-whatsapp-outline btn-lg"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.35.14 11.92c0 2.1.55 4.15 1.59 5.96L0 24l6.29-1.65a11.87 11.87 0 0 0 5.77 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.17-3.47-8.42zM12.07 21.8h-.01a9.87 9.87 0 0 1-5.04-1.38l-.36-.21-3.73.98.99-3.64-.24-.37a9.84 9.84 0 0 1-1.52-5.26c0-5.46 4.44-9.9 9.91-9.9 2.65 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.44 9.88-9.9 9.88zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/></svg>
-              <span>Chat on WhatsApp</span>
-            </a>
+            <a href="/planner" class="btn btn-primary btn-lg">Plan Your Architecture</a>
+            <a href="/contact" class="btn btn-outline btn-lg">Book Strategy Call</a>
           </div>
 
           <p class="hero-channel-note">
-            2-Hour Founder Response &middot; Direct Access to Muhammad Uzair &middot; 100% IP Handover
+            2-Hour Founder Response &middot; Mutual NDA Included &middot; 180-Day Post-Launch SLA
           </p>
 
           <div class="hero-proof-bar">
             <div class="proof-item">
               <strong>4.9 / 5.0 Rating</strong>
-              <span>Verified Client Satisfaction</span>
+              <span>Verified Client Score</span>
             </div>
             <div class="proof-item">
               <strong>99.8% On-Time</strong>
@@ -157,16 +166,15 @@
             </div>
             <div class="proof-item">
               <strong>100% IP Rights</strong>
-              <span>Protected by Mutual NDA</span>
+              <span>Direct Git Ownership</span>
             </div>
           </div>
         </div>
 
-        <!-- Right Interactive Architecture Showcase -->
+        <!-- Interactive Architecture Showcase -->
         <div class="hero-right">
           <div class="hero-showcase-bezel">
             <div class="hero-visual-card" id="heroInteractiveCard">
-              <!-- Top Control Strip -->
               <div class="visual-card-topbar">
                 <div class="hero-tabs-nav" id="heroTabsNav" role="group" aria-label="Architecture showcase domain">
                   <button type="button" class="hero-tab-pill active" data-tab="saas" aria-pressed="true">Cloud SaaS</button>
@@ -180,7 +188,6 @@
                 </div>
               </div>
 
-              <!-- Mode 1: Visual Product Stage -->
               <div class="hero-stage-view" id="heroVisualStage">
                 <div class="dashboard-hero-image">
                   <img id="heroStageImage" src="/assets/cloud_analytics_dashboard_1793620361024.jpg" alt="Enterprise SaaS Telemetry Dashboard by Uzair AI Studio" referrerpolicy="no-referrer">
@@ -210,7 +217,6 @@
                 </div>
               </div>
 
-              <!-- Mode 2: Clean Code Stage -->
               <div class="hero-code-view" id="heroCodeStage">
                 <div class="terminal-header-line">
                   <span class="terminal-lang">TypeScript &middot; Next.js 15 Clean Architecture</span>
@@ -239,7 +245,7 @@
       </div>
     </section>
 
-    <!-- STUDIO METRICS STRIP -->
+    <!-- 2. STUDIO PERFORMANCE METRICS -->
     <section class="stats-bar-section" aria-label="Studio Performance Metrics">
       <div class="container stats-grid">
         <div class="stat-box">
@@ -265,19 +271,21 @@
       </div>
     </section>
 
-    <!-- CAPABILITIES ASYMMETRIC BENTO GRID -->
+    <!-- 3. CORE ENGINEERING CAPABILITIES BENTO -->
     <section class="section section-subtle" id="services">
       <div class="container">
-        <div class="section-header">
-          <span class="eyebrow">Full-Stack Digital Engineering</span>
-          <h2 class="section-title">Core Engineering Capabilities</h2>
-          <p class="section-desc">
-            Turnkey engineering built on modular architectures, high-throughput APIs, and six months of post-launch SLA support.
-          </p>
+        <div class="section-header-split">
+          <div class="section-header">
+            <span class="eyebrow">Full-Stack Digital Engineering</span>
+            <h2 class="section-title">Core Engineering Capabilities</h2>
+            <p class="section-desc">
+              Turnkey engineering squads delivering modular software, native-grade mobile apps, and production AI systems.
+            </p>
+          </div>
+          <a href="/services" class="btn btn-outline">Explore All 6 Capabilities &rarr;</a>
         </div>
 
         <div class="bento-services-grid">
-          <!-- Pillar 1 (Wide 7-col) -->
           <article class="service-card bento-wide">
             <div class="service-card-thumb">
               <img src="/assets/custom_software_saas_1793621103014.jpg" alt="Custom Enterprise Software and SaaS Engineering" loading="lazy" referrerpolicy="no-referrer">
@@ -290,17 +298,21 @@
               </div>
               <h3 class="service-title">Custom Software Engineering &amp; Scalable SaaS</h3>
               <p class="service-description">
-                Tailor-made enterprise platforms, CRM systems, and secure multi-tenant APIs engineered with clean-code foundations that scale seamlessly under heavy load.
+                Multi-tenant SaaS platforms, internal ERPs, and high-throughput APIs engineered with clean-code foundations and full observability.
               </p>
-              <div class="card-meta-line">Microservices &middot; PostgreSQL &middot; REST &amp; GraphQL &middot; SOC2 Security</div>
-              <a href="#contact" data-plan-target="software" class="btn-link-action">
-                <span>Plan Software Sprint</span>
+              <div class="tech-pill-list" aria-label="Technology Stack">
+                <span class="tech-pill">Microservices</span>
+                <span class="tech-pill">PostgreSQL</span>
+                <span class="tech-pill">REST &amp; GraphQL</span>
+                <span class="tech-pill">SOC2 Ready</span>
+              </div>
+              <a href="/services#software" class="btn-link-action">
+                <span>View Software Capabilities</span>
                 <span class="link-arrow" aria-hidden="true">&rarr;</span>
               </a>
             </div>
           </article>
 
-          <!-- Pillar 2 (5-col) -->
           <article class="service-card">
             <div class="service-card-thumb">
               <img src="/assets/mobile_app_showcase_1793620252805.jpg" alt="Cross-Platform iOS and Android Mobile Applications" loading="lazy" referrerpolicy="no-referrer">
@@ -313,17 +325,21 @@
               </div>
               <h3 class="service-title">Mobile App Development</h3>
               <p class="service-description">
-                Native-grade iOS and Android apps built with Flutter, React Native, Swift, and Kotlin featuring 60fps fluidity, biometrics, and offline sync.
+                Cross-platform and native mobile apps built with Flutter, React Native, Swift, and Kotlin featuring offline sync and biometric auth.
               </p>
-              <div class="card-meta-line">Flutter &middot; React Native &middot; iOS &amp; Android &middot; Store Publishing</div>
-              <a href="#contact" data-plan-target="mobile" class="btn-link-action">
-                <span>Plan Mobile Sprint</span>
+              <div class="tech-pill-list" aria-label="Technology Stack">
+                <span class="tech-pill">Flutter</span>
+                <span class="tech-pill">React Native</span>
+                <span class="tech-pill">iOS &amp; Android</span>
+                <span class="tech-pill">Store Release</span>
+              </div>
+              <a href="/services#mobile" class="btn-link-action">
+                <span>View Mobile Capabilities</span>
                 <span class="link-arrow" aria-hidden="true">&rarr;</span>
               </a>
             </div>
           </article>
 
-          <!-- Pillar 3 (5-col) -->
           <article class="service-card">
             <div class="service-card-thumb">
               <img src="/assets/ai_neural_core_1793620332731.jpg" alt="AI Solutions and Autonomous Agents" loading="lazy" referrerpolicy="no-referrer">
@@ -332,21 +348,25 @@
               <div class="card-kicker-row">
                 <span class="card-kicker-num">03</span>
                 <span>&middot;</span>
-                <span>AI &amp; Neural LLM</span>
+                <span>AI &amp; Autonomous Agents</span>
               </div>
               <h3 class="service-title">AI Solutions &amp; Automation</h3>
               <p class="service-description">
-                Production LLM integrations, autonomous customer intelligence agents, document pipelines, and RAG systems powered by Gemini, OpenAI, and Anthropic.
+                Production LLM pipelines, autonomous customer support agents, and document intelligence systems powered by Gemini, OpenAI, and Anthropic.
               </p>
-              <div class="card-meta-line">Custom Agents &middot; RAG Pipelines &middot; FastAPI &middot; Vector DB</div>
-              <a href="#contact" data-plan-target="ai" class="btn-link-action">
-                <span>Plan AI Roadmap</span>
+              <div class="tech-pill-list" aria-label="Technology Stack">
+                <span class="tech-pill">Custom Agents</span>
+                <span class="tech-pill">RAG Pipelines</span>
+                <span class="tech-pill">FastAPI</span>
+                <span class="tech-pill">Vector DB</span>
+              </div>
+              <a href="/services#ai" class="btn-link-action">
+                <span>View AI Capabilities</span>
                 <span class="link-arrow" aria-hidden="true">&rarr;</span>
               </a>
             </div>
           </article>
 
-          <!-- Pillar 4 (Wide 7-col) -->
           <article class="service-card bento-wide">
             <div class="service-card-thumb">
               <img src="/assets/developer_workspace_1793620393269.jpg" alt="Modern Web Platforms and Cloud DevOps" loading="lazy" referrerpolicy="no-referrer">
@@ -361,9 +381,14 @@
               <p class="service-description">
                 Fast web platforms built with Next.js 15 and React 19, paired with AWS and GCP infrastructure, automated CI/CD pipelines, and 99.98% uptime SLAs.
               </p>
-              <div class="card-meta-line">Next.js 15 SSR &middot; AWS &amp; GCP &middot; Docker CI/CD &middot; 99.98% SLA</div>
-              <a href="#contact" data-plan-target="web" class="btn-link-action">
-                <span>Plan Web &amp; Cloud Sprint</span>
+              <div class="tech-pill-list" aria-label="Technology Stack">
+                <span class="tech-pill">Next.js 15</span>
+                <span class="tech-pill">AWS &amp; GCP</span>
+                <span class="tech-pill">Docker CI/CD</span>
+                <span class="tech-pill">99.98% SLA</span>
+              </div>
+              <a href="/services#web" class="btn-link-action">
+                <span>View Web &amp; Cloud Capabilities</span>
                 <span class="link-arrow" aria-hidden="true">&rarr;</span>
               </a>
             </div>
@@ -372,15 +397,15 @@
       </div>
     </section>
 
-    <!-- FEATURED CASE STUDIES (BALANCED 2x2 EXECUTIVE GRID) -->
+    <!-- 4. FEATURED CASE STUDIES + ADJACENT CLIENT PROOF -->
     <section class="section section-surface" id="portfolio">
       <div class="container">
         <div class="portfolio-header-bar">
           <div class="section-header">
             <span class="eyebrow">Proven Results</span>
-            <h2 class="section-title">Case Studies &amp; Digital Impact</h2>
+            <h2 class="section-title">Featured Case Studies</h2>
             <p class="section-desc">
-              Flagship products engineered by Uzair AI Studio delivering measurable performance, adoption, and reliability.
+              Production software shipped by Uzair AI Studio with measurable adoption, query speed, and reliability outcomes.
             </p>
           </div>
 
@@ -393,7 +418,6 @@
         </div>
 
         <div class="portfolio-grid">
-          <!-- Case Study 1 -->
           <article class="portfolio-card" data-category="mobile">
             <div class="portfolio-thumb">
               <img src="/assets/mobile_app_showcase_1793620252805.jpg" alt="Next-Gen FinTech Mobile App Interface" loading="lazy" referrerpolicy="no-referrer">
@@ -406,7 +430,7 @@
               </div>
               <h3 class="portfolio-title">Next-Gen FinTech Mobile App</h3>
               <p class="portfolio-summary">
-                Cross-platform iOS and Android financial application built with Flutter, real-time cloud synchronization, biometric security, instant transfers, and offline wallet access.
+                Cross-platform iOS and Android financial application built with Flutter, real-time cloud synchronization, biometric security, and offline wallet access.
               </p>
               <div class="portfolio-kpi-grid">
                 <div class="portfolio-kpi-item">
@@ -419,16 +443,20 @@
                 </div>
               </div>
               <div class="portfolio-footer-row">
-                <div class="portfolio-tech-line">Flutter &middot; Node.js &middot; Stripe &middot; Cloud DB</div>
-                <a href="#contact" data-plan-target="mobile" class="btn-link-action">
-                  <span>Discuss Similar</span>
+                <div class="tech-pill-list" aria-label="Project Stack">
+                  <span class="tech-pill">Flutter</span>
+                  <span class="tech-pill">Node.js</span>
+                  <span class="tech-pill">Stripe</span>
+                  <span class="tech-pill">PostgreSQL</span>
+                </div>
+                <a href="/case-studies" class="btn-link-action">
+                  <span>Inspect Full Case Study</span>
                   <span class="link-arrow" aria-hidden="true">&rarr;</span>
                 </a>
               </div>
             </div>
           </article>
 
-          <!-- Case Study 2 -->
           <article class="portfolio-card" data-category="ai">
             <div class="portfolio-thumb">
               <img src="/assets/ai_neural_core_1793620332731.jpg" alt="Autonomous Enterprise AI Concierge Architecture" loading="lazy" referrerpolicy="no-referrer">
@@ -441,7 +469,7 @@
               </div>
               <h3 class="portfolio-title">Autonomous Enterprise AI Concierge</h3>
               <p class="portfolio-summary">
-                Intelligent customer support and lead-qualification agent automating 85% of tier-1 requests with accurate knowledge retrieval and live CRM synchronization.
+                Customer support and lead-qualification agent automating 85% of tier-1 requests with accurate document retrieval and live CRM synchronization.
               </p>
               <div class="portfolio-kpi-grid">
                 <div class="portfolio-kpi-item">
@@ -454,16 +482,20 @@
                 </div>
               </div>
               <div class="portfolio-footer-row">
-                <div class="portfolio-tech-line">OpenAI API &middot; Python &middot; FastAPI &middot; Vector DB</div>
-                <a href="#contact" data-plan-target="ai" class="btn-link-action">
-                  <span>Discuss Similar</span>
+                <div class="tech-pill-list" aria-label="Project Stack">
+                  <span class="tech-pill">OpenAI API</span>
+                  <span class="tech-pill">Python</span>
+                  <span class="tech-pill">FastAPI</span>
+                  <span class="tech-pill">Vector DB</span>
+                </div>
+                <a href="/case-studies" class="btn-link-action">
+                  <span>Inspect Full Case Study</span>
                   <span class="link-arrow" aria-hidden="true">&rarr;</span>
                 </a>
               </div>
             </div>
           </article>
 
-          <!-- Case Study 3 -->
           <article class="portfolio-card" data-category="web">
             <div class="portfolio-thumb">
               <img src="/assets/cloud_analytics_dashboard_1793620361024.jpg" alt="Enterprise Analytics and Telemetry Platform" loading="lazy" referrerpolicy="no-referrer">
@@ -476,7 +508,7 @@
               </div>
               <h3 class="portfolio-title">Enterprise Analytics &amp; Telemetry Platform</h3>
               <p class="portfolio-summary">
-                Real-time portfolio and financial intelligence suite streaming live telemetry over WebSockets with multi-tenant isolation and automated executive reporting.
+                Real-time portfolio and financial intelligence suite streaming live telemetry over WebSockets with multi-tenant isolation and automated executive reports.
               </p>
               <div class="portfolio-kpi-grid">
                 <div class="portfolio-kpi-item">
@@ -489,16 +521,20 @@
                 </div>
               </div>
               <div class="portfolio-footer-row">
-                <div class="portfolio-tech-line">Next.js 15 &middot; TypeScript &middot; AWS &middot; PostgreSQL</div>
-                <a href="#contact" data-plan-target="web" class="btn-link-action">
-                  <span>Discuss Similar</span>
+                <div class="tech-pill-list" aria-label="Project Stack">
+                  <span class="tech-pill">Next.js 15</span>
+                  <span class="tech-pill">TypeScript</span>
+                  <span class="tech-pill">AWS</span>
+                  <span class="tech-pill">PostgreSQL</span>
+                </div>
+                <a href="/case-studies" class="btn-link-action">
+                  <span>Inspect Full Case Study</span>
                   <span class="link-arrow" aria-hidden="true">&rarr;</span>
                 </a>
               </div>
             </div>
           </article>
 
-          <!-- Case Study 4 -->
           <article class="portfolio-card" data-category="mobile">
             <div class="portfolio-thumb">
               <img src="/assets/uiux_design_system_1793621034637.jpg" alt="HealthSync Wellness Ecosystem Mobile Application" loading="lazy" referrerpolicy="no-referrer">
@@ -524,26 +560,83 @@
                 </div>
               </div>
               <div class="portfolio-footer-row">
-                <div class="portfolio-tech-line">React Native &middot; GraphQL &middot; RevenueCat &middot; Node.js</div>
-                <a href="#contact" data-plan-target="mobile" class="btn-link-action">
-                  <span>Discuss Similar</span>
+                <div class="tech-pill-list" aria-label="Project Stack">
+                  <span class="tech-pill">React Native</span>
+                  <span class="tech-pill">GraphQL</span>
+                  <span class="tech-pill">RevenueCat</span>
+                  <span class="tech-pill">Node.js</span>
+                </div>
+                <a href="/case-studies" class="btn-link-action">
+                  <span>Inspect Full Case Study</span>
                   <span class="link-arrow" aria-hidden="true">&rarr;</span>
                 </a>
               </div>
             </div>
           </article>
         </div>
+
+        <!-- Adjacent Client Outcomes (Claim-to-Proof) -->
+        <div class="testimonials-band">
+          <div class="testimonials-header">
+            <h3>Verified Client Outcomes</h3>
+            <a href="/case-studies" class="btn-link-action">
+              <span>Browse All 6 Case Studies</span>
+              <span class="link-arrow" aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+
+          <div class="testimonials-grid">
+            <blockquote class="testimonial-card">
+              <p class="testimonial-quote">
+                &ldquo;We replaced three disconnected spreadsheets and a slow legacy portal with a single Next.js and PostgreSQL suite in six weeks. Our weekly reporting cycle dropped from two days to under five minutes.&rdquo;
+              </p>
+              <div>
+                <div class="testimonial-outcome">-94% Reporting Time &middot; 6-Week Delivery</div>
+                <div class="testimonial-author" style="margin-top: 10px;">
+                  <strong>Tariq Mahmood</strong>
+                  <span>VP of Operations, NorthBridge Logistics (Dubai)</span>
+                </div>
+              </div>
+            </blockquote>
+
+            <blockquote class="testimonial-card">
+              <p class="testimonial-quote">
+                &ldquo;Muhammad Uzair&rsquo;s squad took our Flutter wallet from Figma prototypes to App Store and Play Store approval without missing a single bi-weekly demo. Crash-free sessions have stayed above 99.9%.&rdquo;
+              </p>
+              <div>
+                <div class="testimonial-outcome">100K+ Installs &middot; 99.9% Crash-Free Sessions</div>
+                <div class="testimonial-author" style="margin-top: 10px;">
+                  <strong>Hannah Lindholm</strong>
+                  <span>Product Director, PayGrid Financial (London)</span>
+                </div>
+              </div>
+            </blockquote>
+
+            <blockquote class="testimonial-card">
+              <p class="testimonial-quote">
+                &ldquo;Our support queue was overwhelmed after Series A growth. Their custom RAG agent integrated straight into HubSpot and resolved 85% of repetitive technical tickets within the first month.&rdquo;
+              </p>
+              <div>
+                <div class="testimonial-outcome">85% Tier-1 Automation &middot; -70% First Reply Latency</div>
+                <div class="testimonial-author" style="margin-top: 10px;">
+                  <strong>David Kowalski</strong>
+                  <span>Head of Customer Success, CloudPulse SaaS (Toronto)</span>
+                </div>
+              </div>
+            </blockquote>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- 4-STEP AGILE DELIVERY FRAMEWORK (OBSIDIAN CONTRAST BAND) -->
-    <section class="section section-obsidian" id="process">
+    <!-- 5. AGILE DELIVERY PROCESS & ARCHITECTURE PLANNER SPOTLIGHT -->
+    <section class="section process-light-section" id="process">
       <div class="container">
         <div class="section-header">
           <span class="eyebrow">How We Deliver</span>
-          <h2 class="section-title">Our 4-Step Agile Delivery Framework</h2>
+          <h2 class="section-title">Predictable 4-Step Engineering Cadence</h2>
           <p class="section-desc">
-            Predictable sprint timelines with zero technical debt. We take your roadmap from technical architecture to production release with full repository transparency.
+            Every engagement runs on transparent two-week sprints, direct architect access, and full repository ownership from day one.
           </p>
         </div>
 
@@ -552,7 +645,7 @@
             <span class="process-num">01</span>
             <h3 class="process-step-title">Discovery &amp; Architecture</h3>
             <p class="process-step-desc">
-              Technical scoping, data modeling, and a clear Statement of Work aligned on deliverables and launch milestones.
+              System scoping, database modeling, and a clear Statement of Work aligned on milestones and security standards.
             </p>
           </div>
 
@@ -560,7 +653,7 @@
             <span class="process-num">02</span>
             <h3 class="process-step-title">UI/UX Prototyping</h3>
             <p class="process-step-desc">
-              Interactive Figma design systems and clickable user flows approved by your team before engineering starts.
+              Clickable Figma design systems and responsive user journeys approved by your stakeholders before code begins.
             </p>
           </div>
 
@@ -568,7 +661,7 @@
             <span class="process-num">03</span>
             <h3 class="process-step-title">2-Week Agile Sprints</h3>
             <p class="process-step-desc">
-              Clean, tested modules shipped every two weeks with live staging previews and direct check-ins with Muhammad Uzair.
+              Tested production modules deployed to live staging every two weeks with direct architecture reviews.
             </p>
           </div>
 
@@ -576,523 +669,213 @@
             <span class="process-num">04</span>
             <h3 class="process-step-title">Launch &amp; 6-Month SLA</h3>
             <p class="process-step-desc">
-              Cloud deployment, App Store / Play Store publishing, 100% IP transfer, and six months of active post-launch warranty.
+              Cloud deployment, store submission, 100% IP transfer, and 180 days of active post-launch warranty support.
             </p>
           </div>
         </div>
 
-        <div class="process-guarantee-bar">
-          <p class="process-guarantee-copy">
-            <strong>Studio Delivery Guarantee:</strong> Full Git repository ownership, mutual NDA protection, and 180 days of active post-launch SLA support included on every build.
-          </p>
-          <a href="#contact" class="btn btn-primary btn-sm">Start Your Project</a>
+        <!-- Interactive Planner & Engagement Models Spotlight -->
+        <div class="planner-spotlight-grid" style="margin-top: 32px;">
+          <div class="spotlight-panel spotlight-panel-accent">
+            <div>
+              <span class="eyebrow">Interactive Scoping Tool</span>
+              <h3 class="section-title" style="font-size: 1.55rem;">Build Your Custom Architecture Blueprint</h3>
+              <p class="section-desc">
+                Select your target platform, required capability modules, and delivery cadence to preview your recommended engineering squad, sprint schedule, and stack in real time.
+              </p>
+            </div>
+
+            <ul class="spotlight-checklist">
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Live Sprint &amp; Squad Calculator</span>
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Recommended Cloud &amp; AI Stack</span>
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Attach Specs or RFP Files</span>
+              </li>
+              <li>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Instant Blueprint Reference ID</span>
+              </li>
+            </ul>
+
+            <div class="spotlight-actions">
+              <a href="/planner" class="btn btn-primary">Launch Architecture Planner &rarr;</a>
+              <a href="/services#models" class="btn btn-outline">Compare Engagement Models</a>
+            </div>
+          </div>
+
+          <div class="spotlight-panel">
+            <div>
+              <span class="eyebrow">Why Teams Choose Us</span>
+              <h3 class="section-title" style="font-size: 1.4rem;">Built for Long-Term Code Quality</h3>
+              <p class="section-desc">
+                No outsourced black boxes or hidden licensing lock-ins. Your team receives clean documentation, automated CI/CD pipelines, and direct Slack or WhatsApp communication with our senior architects.
+              </p>
+            </div>
+
+            <div class="spotlight-meta-row">
+              <div class="spotlight-meta-item">
+                <strong>2 hrs</strong>
+                <span>Avg. Founder Reply</span>
+              </div>
+              <div class="spotlight-meta-item">
+                <strong>180 d</strong>
+                <span>Active SLA Warranty</span>
+              </div>
+              <div class="spotlight-meta-item">
+                <strong>100%</strong>
+                <span>Client IP Ownership</span>
+              </div>
+            </div>
+
+            <div class="spotlight-actions">
+              <a href="/about" class="btn-link-action">
+                <span>Meet Our Engineering Leadership &amp; Open Roles</span>
+                <span class="link-arrow" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- INTERNSHIP & FELLOWSHIP PROGRAM -->
+    <!-- 5B. DEDICATED SOFTWARE HOUSE HUBS & ENTERPRISE DIRECTORY -->
+    <section class="section section-surface" id="studio-hubs">
+      <div class="container">
+        <div class="section-header-split">
+          <div class="section-header">
+            <span class="eyebrow">Complete Software House Ecosystem</span>
+            <h2 class="section-title">Explore Specialized Architecture, Trust &amp; Client Hubs</h2>
+            <p class="section-desc">
+              Dedicated workspaces engineered for technical buyers, enterprise procurement teams, and active Uzair AI Studio partners.
+            </p>
+          </div>
+          <a href="/client-portal" class="btn btn-outline">Open Client Tracker &rarr;</a>
+        </div>
+
+        <div class="ecosystem-grid">
+          <article class="ecosystem-card">
+            <div>
+              <div class="ecosystem-kicker"><span>01</span><span>&middot;</span><span>Vertical Blueprints</span></div>
+              <h3 class="ecosystem-title">Industries &amp; Domain Solutions</h3>
+              <p class="ecosystem-desc">
+                Inspect reference architectures for FinTech, HealthTech, Logistics ERP, B2B SaaS, E-Commerce, and Enterprise AI Operations.
+              </p>
+            </div>
+            <div>
+              <div class="ecosystem-meta">6 Verticals &middot; Stack &amp; Compliance Specs</div>
+              <a href="/industries" class="btn-link-action" style="margin-top: 12px;">
+                <span>Explore Industry Blueprints</span>
+                <span class="link-arrow" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+          </article>
+
+          <article class="ecosystem-card">
+            <div>
+              <div class="ecosystem-kicker"><span>02</span><span>&middot;</span><span>Technical Journal</span></div>
+              <h3 class="ecosystem-title">Engineering Insights &amp; Playbooks</h3>
+              <p class="ecosystem-desc">
+                Deep-dive architecture guides on zero-hallucination RAG pipelines, offline-first Flutter wallets, and multi-tenant PostgreSQL.
+              </p>
+            </div>
+            <div>
+              <div class="ecosystem-meta">6 Playbooks &middot; Searchable Reader</div>
+              <a href="/insights" class="btn-link-action" style="margin-top: 12px;">
+                <span>Read Engineering Playbooks</span>
+                <span class="link-arrow" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+          </article>
+
+          <article class="ecosystem-card">
+            <div>
+              <div class="ecosystem-kicker"><span>03</span><span>&middot;</span><span>Trust &amp; Governance</span></div>
+              <h3 class="ecosystem-title">Security, Compliance &amp; SLA Center</h3>
+              <p class="ecosystem-desc">
+                Review our 6 mandatory security controls, 180-day P1–P4 SLA response matrix, and request a counter-signed Mutual NDA online.
+              </p>
+            </div>
+            <div>
+              <div class="ecosystem-meta">100% IP Transfer &middot; 180-Day SLA</div>
+              <a href="/security" class="btn-link-action" style="margin-top: 12px;">
+                <span>Inspect Security &amp; Request NDA</span>
+                <span class="link-arrow" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+          </article>
+
+          <article class="ecosystem-card">
+            <div>
+              <div class="ecosystem-kicker"><span>04</span><span>&middot;</span><span>Live Status Portal</span></div>
+              <h3 class="ecosystem-title">Client Project &amp; Blueprint Tracker</h3>
+              <p class="ecosystem-desc">
+                Look up any Architecture Blueprint, consultation brief, or NDA Reference ID to view real-time 4-stage milestone progress.
+              </p>
+            </div>
+            <div>
+              <div class="ecosystem-meta">Privacy-Safe Lookup &middot; Instant Status</div>
+              <a href="/client-portal" class="btn-link-action" style="margin-top: 12px;">
+                <span>Track Your Reference ID</span>
+                <span class="link-arrow" aria-hidden="true">&rarr;</span>
+              </a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. INTERNSHIP & FELLOWSHIP ACADEMY SPOTLIGHT -->
     <section class="section section-subtle" id="internship">
       <div class="container">
-        <div class="section-header section-header-center">
-          <span class="eyebrow">Official Uzair AI Studio Initiative</span>
-          <h2 class="section-title">Internship &amp; Fellowship Program &mdash; 2 &amp; 6 Month Tracks</h2>
-          <p class="section-desc">
-            Intensive <strong>2-Month (8-Week) Sprint</strong> and <strong>6-Month (24-Week) Industry Fellowship</strong> tracks designed for students, fresh graduates, and self-taught builders ready to ship production software.
-          </p>
-        </div>
-
-        <!-- 4 Value Pillars -->
-        <div class="intern-perks-grid">
-          <div class="intern-perk-card">
-            <div class="perk-icon-circle" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
-            </div>
-            <h4>Production Project Mastery</h4>
-            <p>Apply industry workflows to real-world deliverables with structured learning resources provided &mdash; beginners are welcome to apply.</p>
-          </div>
-
-          <div class="intern-perk-card">
-            <div class="perk-icon-circle" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-            </div>
-            <h4>100% Flexible &amp; Remote</h4>
-            <p>Complete assignments at your own pace from anywhere while meeting weekly milestone deadlines and code reviews.</p>
-          </div>
-
-          <div class="intern-perk-card">
-            <div class="perk-icon-circle" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
-            </div>
-            <h4>Verified Credentials</h4>
-            <p>Earn an official Completion Certificate, Letter of Recommendation, and a 6-Month Experience Letter (Fellowship track) signed by Muhammad Uzair.</p>
-          </div>
-
-          <div class="intern-perk-card mit-highlight">
-            <div class="perk-icon-circle" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
-            </div>
-            <h4>MIT Artificial Intelligence Course</h4>
-            <p>Includes access to the MIT Artificial Intelligence lecture archive with 1080p recorded sessions, lecture slides, and reference textbooks.</p>
-          </div>
-        </div>
-
-        <!-- Guidance Banner -->
-        <div class="intern-guidance-banner">
-          <div class="guidance-col">
-            <div class="guidance-tag">How to Register</div>
-            <p>Complete the registration form below to receive your Reference ID instantly; your official <strong>Internship Offer Letter</strong> is released within a few days.</p>
-          </div>
-          <div class="guidance-divider" aria-hidden="true"></div>
-          <div class="guidance-col">
-            <div class="guidance-tag">Who Can Apply</div>
-            <p><strong>Students, fresh graduates, and motivated learners</strong> looking for mentored industry experience and verified portfolio credentials.</p>
-          </div>
-        </div>
-
-        <!-- Mode Switcher Tabs -->
-        <div class="intern-tabs-container">
-          <div class="intern-tab-nav" id="internTabNav" role="tablist">
-            <button type="button" class="intern-tab-btn active" data-tab="direct-portal" role="tab" aria-selected="true">
-              <span class="tab-icon-wrap" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-              </span>
-              <span class="tab-btn-text">
-                <strong>Apply Directly on Website</strong>
-                <span>Instant Verification &middot; Official Registration</span>
-              </span>
-            </button>
-
-            <button type="button" class="intern-tab-btn" data-tab="check-status" role="tab" aria-selected="false">
-              <span class="tab-icon-wrap" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-              </span>
-              <span class="tab-btn-text">
-                <strong>Check Application Status</strong>
-                <span>Verify Credentials by Reference ID or QR</span>
-              </span>
-            </button>
-          </div>
-        </div>
-
-        <!-- TAB 1: Direct Website Registration Form -->
-        <div class="intern-tab-content active" id="tabDirectPortal">
-          <div class="intern-form-card">
-            <div class="intern-card-header">
-              <span class="eyebrow">Registration Active</span>
-              <h3>Internship &amp; Fellowship Candidate Application</h3>
-              <p>Complete all required fields below to reserve your slot and generate your official Registration ID.</p>
-            </div>
-
-            <form id="internshipWebForm" novalidate>
-              <!-- Part 1: Personal Information (Restored & Complete) -->
-              <div class="form-fieldset-title">1. Personal Information</div>
-
-              <div class="intern-field-block">
-                <label for="internFullName" class="form-label">Full Name (Printed on Certificate) <span class="required-star">*</span></label>
-                <div class="name-input-row">
-                  <input type="text" id="internFullName" name="internFullName" class="form-input" placeholder="e.g. Ali Ahmed Khan" autocomplete="name" required>
-                  <button type="button" class="btn-auto-cap" id="btnAutoCapitalize">Auto-Capitalize</button>
-                </div>
-                <div id="capsIndicator" class="caps-status-indicator idle">
-                  <span id="capsIndicatorText">Use Title Case (e.g. Ali Ahmed Khan) &mdash; printed exactly on your certificate.</span>
-                </div>
-              </div>
-
-              <div class="form-grid-2col">
-                <div class="form-group">
-                  <label for="internEmail" class="form-label">Email Address <span class="required-star">*</span></label>
-                  <input type="email" id="internEmail" name="internEmail" class="form-input" placeholder="you@example.com" autocomplete="email" required>
-                  <span class="field-subtext">Your Offer Letter and credentials will be sent here.</span>
-                </div>
-
-                <div class="form-group">
-                  <label for="internWhatsapp" class="form-label">WhatsApp Number <span class="required-star">*</span></label>
-                  <input type="tel" id="internWhatsapp" name="internWhatsapp" class="form-input" placeholder="+92 300 0000000" autocomplete="tel" required>
-                  <span class="field-subtext">Include country code for orientation updates.</span>
-                </div>
-              </div>
-
-              <div class="form-grid-2col">
-                <div class="form-group">
-                  <label for="internDob" class="form-label">Date of Birth <span class="required-star">*</span></label>
-                  <input type="date" id="internDob" name="internDob" class="form-input" required>
-                </div>
-
-                <div class="form-group">
-                  <label for="internCity" class="form-label">City &amp; Country <span class="required-star">*</span></label>
-                  <input type="text" id="internCity" name="internCity" class="form-input" placeholder="e.g. Mardan, Pakistan" required>
-                </div>
-              </div>
-
-              <div class="intern-field-block">
-                <span class="form-label">Gender <span class="required-star">*</span></span>
-                <div class="radio-group-row" role="radiogroup" aria-label="Gender">
-                  <label class="radio-option">
-                    <input type="radio" name="internGender" value="Male" required>
-                    <span>Male</span>
-                  </label>
-                  <label class="radio-option">
-                    <input type="radio" name="internGender" value="Female" required>
-                    <span>Female</span>
-                  </label>
-                  <label class="radio-option">
-                    <input type="radio" name="internGender" value="Prefer not to say" required>
-                    <span>Prefer not to say</span>
-                  </label>
-                </div>
-              </div>
-
-              <!-- Part 2: Academic Background -->
-              <div class="form-fieldset-title">2. Academic Background</div>
-
-              <div class="intern-field-block">
-                <label for="internQualification" class="form-label">Highest or Current Academic Qualification <span class="required-star">*</span></label>
-                <select id="internQualification" name="internQualification" class="form-select" required>
-                  <option value="" disabled>-- Select Qualification Tier --</option>
-                  <option value="Matric">1. Matric (Secondary School)</option>
-                  <option value="Intermediate">2. Intermediate (FSc / FA / ICS / A-Level)</option>
-                  <option value="Bachelors" selected>3. Bachelors (BS / Undergrad Degree)</option>
-                  <option value="Masters">4. Masters (MS / MPhil / Postgraduate)</option>
-                  <option value="Ph.D. / Doctorate">5. Ph.D. / Doctorate (Specialist / Research)</option>
-                  <option value="Any Other">6. Any Other (Associate / Diploma / Other)</option>
-                </select>
-                <span class="field-subtext">Used for credential issuing and tiering assignments during the program.</span>
-              </div>
-
-              <div class="form-grid-2col">
-                <div class="form-group">
-                  <label for="internInstitute" class="form-label">Institute Name <span class="required-star">*</span></label>
-                  <input type="text" id="internInstitute" class="form-input" placeholder="e.g. AWKUM, NUST, FAST..." required>
-                  <span class="field-subtext">University, college, or institute name.</span>
-                </div>
-
-                <div class="form-group">
-                  <label for="internDegree" class="form-label">Degree Program <span class="required-star">*</span></label>
-                  <select id="internDegree" class="form-select" required>
-                    <option value="" disabled selected>-- Select Degree Program --</option>
-                    <option value="BS Computer Science (BSCS)">1. BS Computer Science (BSCS)</option>
-                    <option value="BS Artificial Intelligence (BSAI)">2. BS Artificial Intelligence (BSAI)</option>
-                    <option value="BS Software Engineering (BSSE)">3. BS Software Engineering (BSSE)</option>
-                    <option value="BS Information Technology (BSIT)">4. BS Information Technology (BSIT)</option>
-                    <option value="BS Data Science (BSDS)">5. BS Data Science (BSDS)</option>
-                    <option value="BS Cyber Security (BS Cyber Security)">6. BS Cyber Security (BS Cyber Security)</option>
-                    <option value="BS Computer Engineering (BSCE)">7. BS Computer Engineering (BSCE)</option>
-                    <option value="BS Information Systems (BSIS)">8. BS Information Systems (BSIS)</option>
-                    <option value="MS Computer Science">9. MS Computer Science</option>
-                    <option value="MS Artificial Intelligence">10. MS Artificial Intelligence</option>
-                    <option value="MS Software Engineering">11. MS Software Engineering</option>
-                    <option value="MS Information Technology">12. MS Information Technology</option>
-                    <option value="MS Data Science">13. MS Data Science</option>
-                    <option value="MS Cyber Security">14. MS Cyber Security</option>
-                    <option value="MS Computer Engineering">15. MS Computer Engineering</option>
-                    <option value="PhD in Computer Science">16. PhD in Computer Science</option>
-                    <option value="PhD in Artificial Intelligence">17. PhD in Artificial Intelligence</option>
-                    <option value="PhD in Software Engineering">18. PhD in Software Engineering</option>
-                    <option value="PhD in Data Science">19. PhD in Data Science</option>
-                    <option value="Any Other">20. Any Other</option>
-                  </select>
-                  <span class="field-subtext">Select the degree that best describes your major.</span>
-                </div>
-              </div>
-
-              <!-- Part 3: Program Track -->
-              <div class="form-fieldset-title">3. Program Track &amp; Specialization</div>
-
-              <div class="intern-field-block">
-                <label for="internDuration" class="form-label">Internship Duration &amp; Track <span class="required-star">*</span></label>
-                <select id="internDuration" name="internDuration" class="form-select" required>
-                  <option value="" disabled>-- Select Internship Duration --</option>
-                  <option value="2 Months" selected>2 Months (8-Week Core Sprint Track &mdash; Offer Letter &amp; Certificate)</option>
-                  <option value="6 Months">6 Months (24-Week Industry Fellowship &mdash; Includes 6-Month Experience Letter)</option>
-                </select>
-              </div>
-
-              <div class="intern-field-block">
-                <label for="internDomain" class="form-label">Specialization Domain <span class="required-star">*</span></label>
-                <select id="internDomain" name="internDomain" class="form-select" required>
-                  <option value="" disabled>-- Select Specialization Domain --</option>
-                  <option value="Mobile App Development">1. Mobile App Development (Flutter, React Native, iOS &amp; Android)</option>
-                  <option value="Generative AI" selected>2. Generative AI &amp; Autonomous LLM Agents (RAG, LangChain, APIs)</option>
-                  <option value="Web Development">3. Full-Stack Web Development (Next.js, Node.js, Express, REST/GraphQL)</option>
-                  <option value="Python Development">4. Python Software Engineering (FastAPI, Flask, Automation, DBs)</option>
-                  <option value="Data Science">5. Data Science &amp; Machine Learning (Pandas, Scikit-learn, Analytics)</option>
-                  <option value="Cloud DevOps">6. Cloud DevOps &amp; Infrastructure (Docker, CI/CD, AWS, GCP)</option>
-                  <option value="Cyber Security">7. Cyber Security &amp; Network Defense (Pen Testing, Hardening, Audits)</option>
-                  <option value="UI/UX Design">8. UI/UX Design &amp; Product Architecture (Figma, Prototyping, Systems)</option>
-                </select>
-              </div>
-
-              <!-- WhatsApp Community Block -->
-              <div class="intern-field-block wa-section-wrapper">
-                <div class="wa-section-content">
-                  <div>
-                    <span class="form-label">Have you joined our Internship WhatsApp Group? <span class="required-star">*</span></span>
-                    <p class="wa-section-desc">Stay updated with weekly orientation notices, sprint deadlines, and announcements.</p>
-                    <div class="wa-radio-pills">
-                      <label class="wa-radio-label">
-                        <input type="radio" name="internJoinedWa" value="Yes" required>
-                        <span>Yes, I have joined</span>
-                      </label>
-                      <label class="wa-radio-label">
-                        <input type="radio" name="internJoinedWa" value="No" checked required>
-                        <span>No, not yet</span>
-                      </label>
-                    </div>
-                  </div>
-
-                  <div class="wa-section-cta">
-                    <a
-                      href="https://wa.me/923433885835?text=Hello%20Uzair%20AI%20Studio,%20I%20am%20applying%20for%20the%20Internship%20Program%20and%20want%20to%20join%20the%20Official%20Internship%20WhatsApp%20Group"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="btn btn-whatsapp btn-sm"
-                    >
-                      <span>Join WhatsApp Group</span>
-                    </a>
-                    <span class="wa-coordinator-note">Coordinator: +92 343 3885835</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Policy Notice -->
-              <div class="intern-strict-warning">
-                <div>
-                  <strong>Important Submission Policy</strong>
-                  <p>Multiple submissions from the same candidate will be rejected. Double-check your name capitalization and contact details before submitting.</p>
-                </div>
-              </div>
-
-              <label class="custom-checkbox-container">
-                <input type="checkbox" id="internConfirmPolicy" required>
-                <span class="checkbox-text">
-                  I have verified my details above, confirm my name capitalization is accurate for my certificate, and understand that duplicate submissions will be rejected.
-                </span>
-              </label>
-
-              <div id="internAlertBox" class="intern-alert-container" style="display:none;" role="alert" aria-live="polite"></div>
-
-              <button type="submit" class="btn btn-primary btn-lg btn-block" id="btnSubmitInternship">
-                <span>Submit Official Internship Application</span>
-              </button>
-            </form>
-
-            <!-- Registration Success Receipt -->
-            <div class="intern-success-receipt" id="internSuccessReceipt" style="display:none;">
-              <div class="receipt-icon-success" aria-hidden="true">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              </div>
-              <h3>Registration Confirmed</h3>
-              <p class="receipt-intro">
-                Your application for the <strong>Uzair AI Studio Internship &amp; Fellowship Program</strong> has been recorded in our official registry.
-              </p>
-
-              <div class="receipt-ticket-box">
-                <div class="ticket-row highlight">
-                  <span>Registration Reference ID</span>
-                  <strong id="resReceiptId" class="code-id">UZ-INT-XXXXX</strong>
-                </div>
-                <div class="ticket-row">
-                  <span>Candidate Name</span>
-                  <strong id="resReceiptName">-</strong>
-                </div>
-                <div class="ticket-row">
-                  <span>Internship Track</span>
-                  <strong id="resReceiptDomain">-</strong>
-                </div>
-                <div class="ticket-row">
-                  <span>Offer Letter Email</span>
-                  <strong id="resReceiptEmail">-</strong>
-                </div>
-                <div class="ticket-row">
-                  <span>Current Status</span>
-                  <span class="status-pending-text">Offer Letter Pending Release</span>
-                </div>
-              </div>
-
-              <div class="receipt-milestones-box">
-                <h5>What Happens Next</h5>
-                <div class="milestone-item">
-                  <span class="milestone-dot">1</span>
-                  <div>
-                    <strong>Offer Letter Delivery</strong>
-                    <p>Your official Internship Offer Letter will be released to your email within a few days.</p>
-                  </div>
-                </div>
-                <div class="milestone-item">
-                  <span class="milestone-dot">2</span>
-                  <div>
-                    <strong>Join Official WhatsApp Group</strong>
-                    <p>Connect with fellow interns and coordinator Muhammad Uzair for orientation and milestone briefs.</p>
-                  </div>
-                </div>
-                <div class="milestone-item">
-                  <span class="milestone-dot">3</span>
-                  <div>
-                    <strong>Course &amp; Project Access</strong>
-                    <p>Receive MIT AI Course materials and your production project specifications inside the Intern Portal.</p>
-                  </div>
-                </div>
-              </div>
-
-              <div class="receipt-cta-group">
-                <a id="btnReceiptPortal" href="/intern-portal" class="btn btn-dark">Sign In to Intern Portal</a>
-                <a id="btnReceiptVerify" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline">View Verification Badge</a>
-                <button type="button" class="btn btn-outline" id="btnCopyRefId">Copy Reference ID</button>
-                <a
-                  href="https://wa.me/923433885835?text=Hello%20Uzair%20AI%20Studio,%20I%20have%20submitted%20my%20Internship%20application"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="btn btn-whatsapp"
-                >
-                  WhatsApp Coordinator
-                </a>
-                <button type="button" class="btn btn-outline" id="btnResetInternForm">Back to Form</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- TAB 2: Check Application Status -->
-        <div class="intern-tab-content" id="tabCheckStatus" style="display:none;">
-          <div class="status-checker-card">
-            <div class="checker-header">
-              <span class="eyebrow">Self-Service Verification</span>
-              <h3>Track Your Internship Registration Status</h3>
-              <p>Scan the QR code on your Offer Letter or Digital Badge, or search manually with your Reference ID or registered email.</p>
-            </div>
-
-            <div class="qr-scanner-toggle-row">
-              <button type="button" class="btn-qr-scan-start" id="btnStartQrScanner">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
-                <span>Scan QR Code with Camera</span>
-              </button>
-              <button type="button" class="btn-qr-upload" id="btnUploadQrImage">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-                <span>Upload QR Image</span>
-              </button>
-              <input type="file" id="qrFileInput" accept="image/*" style="display:none;">
-            </div>
-
-            <!-- Live Camera Viewfinder -->
-            <div id="qrLiveScannerContainer" class="qr-live-scanner-wrap" style="display:none;">
-              <div class="scanner-topbar-hud">
-                <strong>Optical QR Verification Scanner</strong>
-                <div class="scanner-ctrl-buttons">
-                  <button type="button" id="btnToggleAudio" class="scanner-close-btn">Sound: ON</button>
-                  <button type="button" id="btnToggleTorch" class="scanner-close-btn" style="display:none;">Torch</button>
-                  <button type="button" id="btnSwitchCamera" class="scanner-close-btn" style="display:none;">Switch Camera</button>
-                  <button type="button" id="btnCloseQrScanner" class="scanner-close-btn">Close</button>
-                </div>
-              </div>
-
-              <div class="scanner-viewport-box" id="scannerViewport">
-                <video id="qrScannerVideo" playsinline autoplay muted></video>
-                <canvas id="qrScannerCanvas" style="display:none;"></canvas>
-
-                <div class="scanner-reticle-overlay" id="scannerReticleOverlay">
-                  <div class="scanner-alignment-guide">Align QR code inside frame</div>
-                </div>
-
-                <div class="scanner-success-badge" id="scannerSuccessBadge" style="display:none;">
-                  <div class="success-badge-circle">&check;</div>
-                  <strong>QR Code Verified</strong>
-                  <span id="scannerDetectedId">Retrieving credentials...</span>
-                </div>
-              </div>
-
-              <div class="scanner-info-strip">
-                Point camera at a credential QR code or drop an image file here
-              </div>
-            </div>
-
-            <div class="checker-divider-line">
-              <span>Or search by Registration ID or email</span>
-            </div>
-
-            <form id="statusLookupForm" class="checker-input-row" novalidate>
-              <label for="statusLookupQuery" class="sr-only">Registration ID or Email</label>
-              <input
-                type="text"
-                id="statusLookupQuery"
-                class="form-input"
-                placeholder="Enter Registration ID (e.g. UZ-INT-...) or Email"
-                required
-              >
-              <button type="submit" class="btn btn-primary" id="btnCheckStatus">Check Status</button>
-            </form>
-
-            <div id="statusResultContainer" class="status-result-area" style="display:none;" aria-live="polite"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- FREQUENTLY ASKED QUESTIONS -->
-    <section class="section section-surface" id="faq">
-      <div class="container">
-        <div class="section-header section-header-center">
-          <span class="eyebrow">Client Clarity</span>
-          <h2 class="section-title">Frequently Asked Questions</h2>
-          <p class="section-desc">
-            Clear answers regarding code ownership, confidentiality agreements, timelines, and post-launch support.
-          </p>
-        </div>
-
-        <div class="faq-container">
-          <div class="faq-item">
-            <button class="faq-question-btn" type="button" aria-expanded="false">
-              <span>Who owns the source code and intellectual property?</span>
-              <svg class="faq-icon-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
-            </button>
-            <div class="faq-answer">
-              <p><strong>You own 100% of the code, designs, and assets.</strong> Upon milestone completion, full intellectual property and Git repository rights are transferred directly to you with complete documentation.</p>
+        <div class="academy-spotlight-card">
+          <div>
+            <span class="eyebrow">Uzair AI Studio Academy</span>
+            <h2 class="section-title">Internship &amp; Industry Fellowship Program</h2>
+            <p class="section-desc" style="margin-bottom: 22px;">
+              Structured <strong>2-Month Sprint</strong> and <strong>6-Month Industry Fellowship</strong> tracks for students and graduates across 8 specializations including Generative AI, Mobile Apps, Full-Stack Web, Python, Data Science, Cloud DevOps, Cyber Security, and UI/UX Design.
+            </p>
+            <div class="spotlight-actions">
+              <a href="/internship" class="btn btn-primary">Explore Tracks &amp; Apply &rarr;</a>
+              <a href="/intern-portal" class="btn btn-outline">Open Intern Portal</a>
+              <a href="/verify" class="btn btn-outline">Verify Credential</a>
             </div>
           </div>
 
-          <div class="faq-item">
-            <button class="faq-question-btn" type="button" aria-expanded="false">
-              <span>Do you sign a Non-Disclosure Agreement (NDA) before starting?</span>
-              <svg class="faq-icon-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
-            </button>
-            <div class="faq-answer">
-              <p>Yes. We protect every client product under strict confidentiality and sign either our mutual NDA or your organization&rsquo;s agreement prior to reviewing specifications.</p>
+          <div class="academy-track-list">
+            <div class="academy-track-row">
+              <strong>01. 2-Month Core Sprint Track (8 Weeks)</strong>
+              <span>4+ mentored production projects, Official Offer Letter, Completion Certificate, and Letter of Recommendation.</span>
             </div>
-          </div>
-
-          <div class="faq-item">
-            <button class="faq-question-btn" type="button" aria-expanded="false">
-              <span>How fast can Uzair AI Studio complete my project?</span>
-              <svg class="faq-icon-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
-            </button>
-            <div class="faq-answer">
-              <p>Timelines match project scope: modern web portals typically take 5 to 7 days, full-stack MVPs and mobile apps take 2 to 4 weeks, and enterprise SaaS or AI agent suites take 5 to 8 weeks.</p>
+            <div class="academy-track-row">
+              <strong>02. 6-Month Industry Fellowship (24 Weeks)</strong>
+              <span>Enterprise architecture portfolio plus Official 6-Month Industry Experience Letter signed by Founder Muhammad Uzair.</span>
             </div>
-          </div>
-
-          <div class="faq-item">
-            <button class="faq-question-btn" type="button" aria-expanded="false">
-              <span>What happens after the product is launched?</span>
-              <svg class="faq-icon-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
-            </button>
-            <div class="faq-answer">
-              <p>Every engagement includes up to 6 months of SLA bug-fix warranty, cloud health monitoring, and performance audits. Dedicated monthly engineering retainers are also available.</p>
+            <div class="academy-track-row">
+              <strong>03. MIT AI Course Archive &amp; QR Verification</strong>
+              <span>1080p recorded lectures, slides, reference books, and tamper-resistant QR verification for every graduate.</span>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- CONSULTATION & STRATEGY BRIEF -->
+    <!-- 7. DIRECT CONSULTATION BRIEF -->
     <section class="section contact-section-bg" id="contact">
       <div class="container">
         <div class="contact-layout">
-          <!-- Left Executive Assurance & Direct Contact -->
           <div class="contact-sidebar">
             <div>
-              <span class="eyebrow">Project Consultation</span>
-              <h2 class="section-title">Book Your Free Strategy Session</h2>
+              <span class="eyebrow">Direct Studio Consultation</span>
+              <h2 class="section-title">Start Your Next Software Build</h2>
               <p class="section-desc">
-                Share your product vision to receive a custom architecture blueprint and sprint roadmap directly from Founder Muhammad Uzair within 2 hours.
+                Send your product goals for a technical review from Founder Muhammad Uzair within two hours, or visit our full Contact Hub for global timezone overlap windows.
               </p>
             </div>
 
@@ -1103,7 +886,7 @@
               </li>
               <li>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                <span>Mutual NDA available prior to sharing proprietary specifications</span>
+                <span>Mutual NDA signed prior to reviewing proprietary specifications</span>
               </li>
               <li>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
@@ -1125,21 +908,18 @@
                 rel="noopener noreferrer"
                 class="contact-direct-link"
               >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
                 <span>WhatsApp / Direct: <strong>+92 343 3885835</strong></span>
               </a>
               <a href="mailto:kmuzairkhan123@gmail.com" class="contact-direct-link">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
                 <span>Email: <strong>kmuzairkhan123@gmail.com</strong></span>
               </a>
-              <div class="contact-direct-link">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-                <span>Mardan, KPK, Pakistan (Serving Clients Worldwide)</span>
-              </div>
+              <a href="/contact" class="btn-link-action" style="margin-top: 4px;">
+                <span>Open Full Contact &amp; Timezone Hub</span>
+                <span class="link-arrow" aria-hidden="true">&rarr;</span>
+              </a>
             </div>
           </div>
 
-          <!-- Right Consultation Form -->
           <div class="contact-form-container">
             <form id="consultationForm" novalidate>
               <div class="form-grid-2col">
@@ -1204,21 +984,75 @@
             </form>
           </div>
         </div>
+
+        <div class="social-connect-section" aria-label="Follow Uzair AI Studio on Official Social Platforms">
+          <div class="social-connect-header">
+            <div>
+              <span class="eyebrow">Official Social Channels</span>
+              <h3 class="section-title" style="font-size: 1.45rem; margin-bottom: 4px;">Follow Our Shipped Releases &amp; Engineering Updates</h3>
+              <p class="section-desc" style="font-size: 0.92rem;">Connect with Uzair AI Studio across LinkedIn, Facebook, Threads, and Instagram.</p>
+            </div>
+          </div>
+          <div class="social-connect-grid">
+            <a href="https://www.linkedin.com/company/uzairaistudio" target="_blank" rel="noopener noreferrer" class="social-connect-card social-linkedin" aria-label="Follow Uzair AI Studio on LinkedIn">
+              <span class="social-connect-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
+              </span>
+              <span class="social-connect-info">
+                <strong>LinkedIn</strong>
+                <span>company/uzairaistudio</span>
+              </span>
+              <span class="social-connect-arrow" aria-hidden="true">&#8599;</span>
+            </a>
+
+            <a href="https://www.facebook.com/profile.php?id=61592068793799" target="_blank" rel="noopener noreferrer" class="social-connect-card social-facebook" aria-label="Follow Uzair AI Studio on Facebook">
+              <span class="social-connect-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"/></svg>
+              </span>
+              <span class="social-connect-info">
+                <strong>Facebook</strong>
+                <span>Uzair AI Studio</span>
+              </span>
+              <span class="social-connect-arrow" aria-hidden="true">&#8599;</span>
+            </a>
+
+            <a href="https://www.threads.com/@uzairaistudio" target="_blank" rel="noopener noreferrer" class="social-connect-card social-threads" aria-label="Follow Uzair AI Studio on Threads">
+              <span class="social-connect-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32L7.734 7.847c.98-1.454 2.568-2.256 4.478-2.256h.044c3.194.02 5.097 1.975 5.287 5.388.108.046.216.094.321.142 1.49.7 2.58 1.761 3.154 3.07.797 1.82.871 4.79-1.548 7.158-1.85 1.81-4.094 2.628-7.277 2.65Zm1.003-11.69c-.242 0-.487.007-.739.021-1.836.103-2.98.946-2.916 2.143.067 1.256 1.452 1.839 2.784 1.767 1.224-.065 2.818-.543 3.086-3.71a10.5 10.5 0 0 0-2.215-.221z"/></svg>
+              </span>
+              <span class="social-connect-info">
+                <strong>Threads</strong>
+                <span>@uzairaistudio</span>
+              </span>
+              <span class="social-connect-arrow" aria-hidden="true">&#8599;</span>
+            </a>
+
+            <a href="https://www.instagram.com/uzairaistudio/" target="_blank" rel="noopener noreferrer" class="social-connect-card social-instagram" aria-label="Follow Uzair AI Studio on Instagram">
+              <span class="social-connect-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+              </span>
+              <span class="social-connect-info">
+                <strong>Instagram</strong>
+                <span>@uzairaistudio</span>
+              </span>
+              <span class="social-connect-arrow" aria-hidden="true">&#8599;</span>
+            </a>
+          </div>
+        </div>
       </div>
     </section>
   </main>
 
-  <!-- EXECUTIVE FOOTER -->
+  <!-- EXECUTIVE 4-COLUMN FOOTER -->
   <footer class="site-footer">
     <div class="container footer-top-grid">
-      <!-- Column 1: Brand & Direct Contact -->
       <div class="footer-about">
-        <a href="#hero" class="brand-logo" aria-label="Uzair AI Studio Home">
+        <a href="/" class="brand-logo" aria-label="Uzair AI Studio Home">
           <img src="/assets/uzairaistudio.png" alt="Uzair AI Studio Logo" class="brand-icon" width="34" height="34" referrerpolicy="no-referrer">
           <span class="brand-name">Uzair <span>AI Studio</span></span>
         </a>
         <p class="footer-about-text">
-          Next-generation software house founded by <strong>Muhammad Uzair</strong> in Mardan, KPK, Pakistan. Building custom software, mobile apps, cloud web platforms, and autonomous AI systems.
+          Software house founded by <strong>Muhammad Uzair</strong> in Mardan, KPK, Pakistan. Building custom software, mobile apps, cloud web platforms, and autonomous AI systems.
         </p>
 
         <div class="footer-contact-list">
@@ -1231,48 +1065,49 @@
           </a>
         </div>
 
-        <div class="social-links">
-          <a href="https://www.linkedin.com" target="_blank" rel="noopener noreferrer" class="social-icon-btn" aria-label="LinkedIn">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
-          </a>
-          <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="social-icon-btn" aria-label="GitHub">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>
-          </a>
-          <a href="https://x.com" target="_blank" rel="noopener noreferrer" class="social-icon-btn" aria-label="X">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-          </a>
-          <a href="https://wa.me/923433885835" target="_blank" rel="noopener noreferrer" class="social-icon-btn" aria-label="WhatsApp">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.35.14 11.92c0 2.1.55 4.15 1.59 5.96L0 24l6.29-1.65a11.87 11.87 0 0 0 5.77 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.17-3.47-8.42zM12.07 21.8h-.01a9.87 9.87 0 0 1-5.04-1.38l-.36-.21-3.73.98.99-3.64-.24-.37a9.84 9.84 0 0 1-1.52-5.26c0-5.46 4.44-9.9 9.91-9.9 2.65 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.44 9.88-9.9 9.88zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/></svg>
-          </a>
+        <div class="footer-social-block">
+          <span class="footer-social-label">Follow Us</span>
+          <div class="social-links" aria-label="Uzair AI Studio Official Social Platforms">
+            <a href="https://www.linkedin.com/company/uzairaistudio" target="_blank" rel="noopener noreferrer" class="social-icon-btn social-linkedin" aria-label="Uzair AI Studio on LinkedIn" title="LinkedIn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
+            </a>
+            <a href="https://www.facebook.com/profile.php?id=61592068793799" target="_blank" rel="noopener noreferrer" class="social-icon-btn social-facebook" aria-label="Uzair AI Studio on Facebook" title="Facebook">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"/></svg>
+            </a>
+            <a href="https://www.threads.com/@uzairaistudio" target="_blank" rel="noopener noreferrer" class="social-icon-btn social-threads" aria-label="Uzair AI Studio on Threads" title="Threads">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32L7.734 7.847c.98-1.454 2.568-2.256 4.478-2.256h.044c3.194.02 5.097 1.975 5.287 5.388.108.046.216.094.321.142 1.49.7 2.58 1.761 3.154 3.07.797 1.82.871 4.79-1.548 7.158-1.85 1.81-4.094 2.628-7.277 2.65Zm1.003-11.69c-.242 0-.487.007-.739.021-1.836.103-2.98.946-2.916 2.143.067 1.256 1.452 1.839 2.784 1.767 1.224-.065 2.818-.543 3.086-3.71a10.5 10.5 0 0 0-2.215-.221z"/></svg>
+            </a>
+            <a href="https://www.instagram.com/uzairaistudio/" target="_blank" rel="noopener noreferrer" class="social-icon-btn social-instagram" aria-label="Uzair AI Studio on Instagram" title="Instagram">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+            </a>
+          </div>
         </div>
       </div>
 
-      <!-- Column 2: Capabilities -->
       <div>
-        <h4 class="footer-col-title">Capabilities</h4>
+        <h4 class="footer-col-title">Solutions &amp; Architecture</h4>
         <ul class="footer-links-list">
-          <li><a href="#services">Custom Software Engineering</a></li>
-          <li><a href="#services">Mobile App Development</a></li>
-          <li><a href="#services">Web Platforms &amp; SaaS</a></li>
-          <li><a href="#services">AI Models &amp; Autonomous Agents</a></li>
-          <li><a href="#services">Cloud DevOps &amp; AWS</a></li>
+          <li><a href="/services">Engineering Services</a></li>
+          <li><a href="/industries">Industries &amp; Solutions</a></li>
+          <li><a href="/case-studies">Case Studies</a></li>
+          <li><a href="/planner">Architecture Planner</a></li>
+          <li><a href="/insights">Engineering Insights</a></li>
+          <li><a href="/security">Security, NDA &amp; SLA</a></li>
         </ul>
       </div>
 
-      <!-- Column 3: Studio Links -->
       <div>
-        <h4 class="footer-col-title">Studio Links</h4>
+        <h4 class="footer-col-title">Company &amp; Portals</h4>
         <ul class="footer-links-list">
-          <li><a href="#internship" class="footer-link-highlight">Internship &amp; Fellowship</a></li>
-          <li><a href="/intern-portal">Intern Command Portal</a></li>
-          <li><a href="#portfolio">Case Studies</a></li>
-          <li><a href="#process">4-Step Delivery Process</a></li>
-          <li><a href="#faq">Client FAQs</a></li>
-          <li><a href="/admin" target="_blank" rel="noopener noreferrer">Executive Admin Hub</a></li>
+          <li><a href="/client-portal" class="footer-link-highlight">Client Project Tracker</a></li>
+          <li><a href="/about">About &amp; Careers</a></li>
+          <li><a href="/internship">Internship &amp; Fellowship</a></li>
+          <li><a href="/intern-portal">Intern Portal</a></li>
+          <li><a href="/verify">Verify Credential</a></li>
+          <li><a href="/contact">Contact &amp; Consultation</a></li>
         </ul>
       </div>
 
-      <!-- Column 4: Newsletter -->
       <div>
         <div class="newsletter-card">
           <h4 class="footer-col-title">Studio Newsletter</h4>
@@ -1294,17 +1129,17 @@
       <div class="container footer-bottom-inner">
         <p>&copy; 2026 <strong>Uzair AI Studio</strong>. All Rights Reserved. Founded by <strong>Muhammad Uzair</strong>.</p>
         <div class="footer-legal-links">
-          <a href="#faq">Privacy &amp; IP</a>
+          <a href="/security">Security &amp; Mutual NDA</a>
           <span>&middot;</span>
-          <a href="#faq">Mutual NDA</a>
+          <a href="/client-portal">Client Tracker</a>
           <span>&middot;</span>
-          <a href="#contact">Contact</a>
+          <a href="/contact">Contact</a>
         </div>
       </div>
     </div>
   </footer>
 
-  <!-- FLOATING AI CONCIERGE & BACK TO TOP -->
+  <!-- FLOATING STUDIO CONCIERGE & BACK TO TOP -->
   <div class="ai-chat-launcher">
     <button type="button" class="btn-ai-chat-round" id="openAiChat" aria-label="Open Studio Concierge Chat" title="Chat with Uzair AI Concierge">
       <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1359,13 +1194,9 @@
     </form>
   </div>
 
-  <!-- Scripts -->
-  <script src="/js/firebase-client.js"></script>
-  <script src="/js/qrcode.js"></script>
-  <script src="/js/jsqr.min.js"></script>
-  <script src="/js/zxing.min.js"></script>
-  <script src="/js/qr-badge-generator.js"></script>
   <script src="/js/home-helpers.js"></script>
-  <script src="/js/main.js"></script>
+  <script src="/js/site-helpers.js?v=5.0"></script>
+  <script src="/js/main.js?v=5.0"></script>
+  <script src="/js/pages.js?v=5.0"></script>
 </body>
 </html>

@@ -102,7 +102,23 @@ const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
 const CURRICULUM_FILE = path.join(DATA_DIR, 'curriculum.json');
 const DOMAIN_CURRICULUMS_FILE = path.join(DATA_DIR, 'domain-curriculums.json');
 const NOTIFICATIONS_FILE = path.join(DATA_DIR, 'notifications.json');
+const CAREERS_FILE = path.join(DATA_DIR, 'careers.json');
+const SECURITY_REQUESTS_FILE = path.join(DATA_DIR, 'security-requests.json');
 const crypto = require('crypto');
+const {
+  DEFAULT_SETTINGS,
+  normalizeSettings,
+  mergeSettingsUpdate
+} = require('./lib/settings-utils');
+
+let lastKnownSettings = null;
+
+function setNoStoreHeaders(res) {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  res.setHeader('Surrogate-Control', 'no-store');
+}
 
 // Password and Token Helpers for Intern Portal
 function hashPassword(pw) {
@@ -331,28 +347,44 @@ function pushServerNotification({ role = 'admin', title, body, url = '/', target
 function readSettings() {
   try {
     if (!fs.existsSync(SETTINGS_FILE)) {
-      const defaultSettings = {
-        registrationActive: true,
-        closedMessage: "Internship registrations for this batch are currently closed. All seats have been filled. The next batch will be announced soon. Please contact Founder Muhammad Uzair on WhatsApp (+92 343 3885835) for upcoming schedules.",
-        coordinatorWhatsApp: "+92 343 3885835",
-        programDuration: "2 Months",
-        batchName: "2026 AI Department Batch",
+      const defaultSettings = normalizeSettings({
+        ...DEFAULT_SETTINGS,
         updatedAt: new Date().toISOString()
-      };
-      fs.writeFileSync(SETTINGS_FILE, JSON.stringify(defaultSettings, null, 2));
+      });
+      writeSettings(defaultSettings);
       return defaultSettings;
     }
-    const data = fs.readFileSync(SETTINGS_FILE, 'utf8');
-    return JSON.parse(data || '{}');
+    const rawText = fs.readFileSync(SETTINGS_FILE, 'utf8');
+    const parsed = JSON.parse(rawText || '{}');
+    const normalized = normalizeSettings(parsed);
+    lastKnownSettings = normalized;
+    return normalized;
   } catch (err) {
     console.error(`Error reading ${SETTINGS_FILE}:`, err);
-    return { registrationActive: true, closedMessage: "Registration is temporarily paused." };
+    if (lastKnownSettings) return { ...lastKnownSettings };
+    return normalizeSettings({
+      registrationActive: false,
+      closedMessage: 'Registration is temporarily paused.'
+    });
   }
 }
 
 function writeSettings(data) {
   try {
-    fs.writeFileSync(SETTINGS_FILE, JSON.stringify(data, null, 2));
+    const normalized = normalizeSettings(data);
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    const serialized = JSON.stringify(normalized, null, 2);
+    const tmpFile = `${SETTINGS_FILE}.${process.pid}.${Date.now()}.tmp`;
+    try {
+      fs.writeFileSync(tmpFile, serialized, 'utf8');
+      fs.renameSync(tmpFile, SETTINGS_FILE);
+    } catch (renameErr) {
+      try {
+        if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
+      } catch (e) {}
+      fs.writeFileSync(SETTINGS_FILE, serialized, 'utf8');
+    }
+    lastKnownSettings = normalized;
     return true;
   } catch (err) {
     console.error(`Error writing ${SETTINGS_FILE}:`, err);
@@ -424,6 +456,7 @@ app.post('/api/contact', (req, res) => {
 
 // API: Public Internship Settings
 app.get('/api/internship/settings', (req, res) => {
+  setNoStoreHeaders(res);
   res.json({
     success: true,
     settings: readSettings()
@@ -1963,28 +1996,28 @@ app.delete('/api/admin/interns/:id', requireAdminAuth, (req, res) => {
 
 // Admin: Get / Update Form Settings
 app.get('/api/admin/settings', requireAdminAuth, (req, res) => {
+  setNoStoreHeaders(res);
   res.json({ success: true, settings: readSettings() });
 });
 
 app.post('/api/admin/settings', requireAdminAuth, (req, res) => {
-  const { registrationActive, closedMessage, coordinatorWhatsApp, programDuration, batchName } = req.body;
+  setNoStoreHeaders(res);
   const current = readSettings();
+  const updated = mergeSettingsUpdate(current, req.body || {}, new Date().toISOString());
 
-  const updated = {
-    ...current,
-    registrationActive: typeof registrationActive === 'boolean' ? registrationActive : current.registrationActive,
-    closedMessage: closedMessage ? closedMessage.trim() : current.closedMessage,
-    coordinatorWhatsApp: coordinatorWhatsApp ? coordinatorWhatsApp.trim() : current.coordinatorWhatsApp,
-    programDuration: programDuration ? programDuration.trim() : current.programDuration,
-    batchName: batchName ? batchName.trim() : current.batchName,
-    updatedAt: new Date().toISOString()
-  };
+  const saved = writeSettings(updated);
+  if (!saved) {
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to save portal settings to server storage. Please retry.'
+    });
+  }
 
-  writeSettings(updated);
-
-  res.json({
+  return res.json({
     success: true,
-    message: 'Portal settings updated successfully.',
+    message: updated.registrationActive
+      ? 'Portal settings saved. Public registration is now OPEN.'
+      : 'Portal settings saved. Public registration is now CLOSED and submissions are blocked.',
     settings: updated
   });
 });
@@ -2471,6 +2504,241 @@ app.post('/api/newsletter', (req, res) => {
     success: true,
     message: 'Welcome to Uzair AI Studio Insider! You are now subscribed to tech insights & exclusive engineering updates.'
   });
+});
+
+// API: Careers Application Submission
+app.post('/api/careers/apply', (req, res) => {
+  const { fullName, email, phone, role, experience, portfolioUrl, summary } = req.body || {};
+  if (!fullName || !email || !role || !portfolioUrl || !summary) {
+    return res.status(400).json({
+      success: false,
+      message: 'Please provide your name, email, target role, portfolio/GitHub link, and experience summary.'
+    });
+  }
+  const cleanEmail = String(email).trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Please enter a valid email address.'
+    });
+  }
+
+  const applications = readJsonFile(CAREERS_FILE);
+  const record = {
+    id: 'CAR-' + Date.now().toString(36).toUpperCase(),
+    fullName: String(fullName).trim(),
+    email: cleanEmail,
+    phone: phone ? String(phone).trim() : 'Not provided',
+    role: String(role).trim(),
+    experience: experience ? String(experience).trim() : 'Mid-Level',
+    portfolioUrl: String(portfolioUrl).trim(),
+    summary: String(summary).trim(),
+    status: 'Under Review',
+    createdAt: new Date().toISOString()
+  };
+
+  applications.unshift(record);
+  writeJsonFile(CAREERS_FILE, applications);
+
+  try {
+    pushServerNotification({
+      role: 'admin',
+      title: 'New Career Application',
+      body: `${record.fullName} applied for ${record.role} (${record.experience}).`,
+      url: '/admin',
+      tag: 'career_lead'
+    });
+  } catch (e) {}
+
+  return res.json({
+    success: true,
+    referenceId: record.id,
+    message: `Thank you, ${record.fullName}. Your application for ${record.role} (Ref: ${record.id}) has been received by our engineering hiring team.`,
+    data: record
+  });
+});
+
+// Mutual NDA & Security Architecture Packet Request Endpoint
+app.post('/api/security-request', (req, res) => {
+  const { fullName, email, company, requestType, complianceScope, notes } = req.body || {};
+  const cleanName = String(fullName || '').trim();
+  const cleanEmail = String(email || '').trim();
+  const cleanCompany = String(company || '').trim();
+  const cleanType = String(requestType || '').trim();
+
+  if (cleanName.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail) || cleanCompany.length < 2 || !cleanType) {
+    return res.status(400).json({
+      success: false,
+      message: 'Please provide your full name, valid work email, company name, and requested security packet.'
+    });
+  }
+
+  const refId = 'SEC-' + Date.now().toString(36).toUpperCase().slice(-6) + crypto.randomBytes(1).toString('hex').toUpperCase();
+  const record = {
+    id: refId,
+    fullName: cleanName,
+    email: cleanEmail,
+    company: cleanCompany,
+    requestType: cleanType,
+    complianceScope: String(complianceScope || 'Standard Mutual NDA & IP Protection').trim(),
+    notes: String(notes || '').trim(),
+    status: 'Proposal & NDA Queued',
+    createdAt: new Date().toISOString()
+  };
+
+  const existing = readJsonFile(SECURITY_REQUESTS_FILE);
+  existing.unshift(record);
+  writeJsonFile(SECURITY_REQUESTS_FILE, existing);
+
+  try {
+    pushServerNotification({
+      role: 'admin',
+      title: 'Security & NDA Packet Request',
+      body: `${record.fullName} (${record.company}) requested: ${record.requestType}`,
+      url: '/admin',
+      tag: 'security_request'
+    });
+  } catch (e) {}
+
+  return res.json({
+    success: true,
+    referenceId: record.id,
+    message: `Security & Mutual NDA request logged (Ref: ${record.id}). Lead Architect Muhammad Uzair will dispatch your packet within 2 business hours.`,
+    data: {
+      id: record.id,
+      requestType: record.requestType,
+      complianceScope: record.complianceScope,
+      status: record.status,
+      createdAt: record.createdAt
+    }
+  });
+});
+
+// Privacy-Safe Client Project, Blueprint & NDA Tracker Endpoint
+app.get('/api/client-tracker', (req, res) => {
+  setNoStoreHeaders(res);
+  const rawRef = String(req.query.ref || '').trim().toUpperCase();
+
+  if (!rawRef || rawRef.length < 5) {
+    return res.status(400).json({
+      success: false,
+      message: 'Please enter a valid Reference ID (for example: PLAN-MW7TS3WJ, INQ-MVZ9145S, or SEC-...).'
+    });
+  }
+
+  const estimates = readJsonFile(ESTIMATES_FILE);
+  const submissions = readJsonFile(SUBMISSIONS_FILE);
+  const securityRequests = readJsonFile(SECURITY_REQUESTS_FILE);
+
+  const estimateMatch = estimates.find(item => item && String(item.id || '').toUpperCase() === rawRef);
+  const submissionMatch = submissions.find(item => item && String(item.id || '').toUpperCase() === rawRef);
+
+  if (estimateMatch) {
+    return res.json({
+      success: true,
+      data: {
+        id: estimateMatch.id,
+        recordType: 'Architecture Blueprint',
+        title: estimateMatch.projectTitle || estimateMatch.projectType || 'Custom Engineering Blueprint',
+        category: estimateMatch.projectType || 'Full-Stack Software Engineering',
+        status: (submissionMatch && submissionMatch.status) ? submissionMatch.status : 'Under Architect Review',
+        timeline: estimateMatch.estimatedTimeline || 'Scoped to Agile Sprints',
+        recommendedSquad: estimateMatch.recommendedSquad || 'Lead Architect + Senior Engineers + QA',
+        complexity: estimateMatch.architectureComplexity || 'Growth Ready',
+        sprintCadence: estimateMatch.sprintCadence || 'Bi-Weekly Live Demos & Continuous Deployment',
+        ipOwnership: estimateMatch.ipOwnership || '100% Client Transferred with Mutual NDA',
+        warranty: estimateMatch.warranty || '180-Day Post-Launch SLA Warranty',
+        submittedAt: estimateMatch.generatedAt || (submissionMatch && submissionMatch.createdAt) || new Date().toISOString()
+      }
+    });
+  }
+
+  if (submissionMatch) {
+    return res.json({
+      success: true,
+      data: {
+        id: submissionMatch.id,
+        recordType: 'Consultation Brief',
+        title: submissionMatch.service || 'Software Consultation Inquiry',
+        category: submissionMatch.projectScale || 'Discovery & Architecture',
+        status: submissionMatch.status || 'New',
+        timeline: submissionMatch.timeline || 'Standard Agile Sprint',
+        recommendedSquad: 'Lead Solutions Architect + Technical Discovery Team',
+        complexity: submissionMatch.projectScale || 'Scoped on Discovery Call',
+        sprintCadence: 'Bi-Weekly Live Demos & Direct Slack/WhatsApp Access',
+        ipOwnership: '100% Client Transferred under Mutual NDA',
+        warranty: '180-Day Post-Launch SLA Warranty',
+        submittedAt: submissionMatch.createdAt || new Date().toISOString()
+      }
+    });
+  }
+
+  const securityMatch = securityRequests.find(item => item && String(item.id || '').toUpperCase() === rawRef);
+  if (securityMatch) {
+    return res.json({
+      success: true,
+      data: {
+        id: securityMatch.id,
+        recordType: 'Security & Mutual NDA Packet',
+        title: securityMatch.requestType || 'Mutual NDA & Security Architecture Review',
+        category: securityMatch.complianceScope || 'Enterprise Trust & IP Governance',
+        status: securityMatch.status || 'Proposal & NDA Queued',
+        timeline: '2-Hour SLA Dispatch',
+        recommendedSquad: 'Founder Muhammad Uzair + Cloud Security Lead',
+        complexity: 'Confidentiality & Governance',
+        sprintCadence: 'Direct Mutual NDA Counter-Signature & Packet Delivery',
+        ipOwnership: '100% Client Proprietary IP Clause Included',
+        warranty: '180-Day Post-Launch SLA & Security Patching',
+        submittedAt: securityMatch.createdAt || new Date().toISOString()
+      }
+    });
+  }
+
+  return res.status(404).json({
+    success: false,
+    message: `No active blueprint, consultation, or security packet was found for Reference ID "${rawRef}". Double-check the ID or contact Muhammad Uzair directly.`
+  });
+});
+
+// Dedicated Software House Pages
+app.get('/services', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'services.html'));
+});
+
+app.get('/case-studies', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'case-studies.html'));
+});
+
+app.get('/planner', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'planner.html'));
+});
+
+app.get('/internship', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'internship.html'));
+});
+
+app.get('/about', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'about.html'));
+});
+
+app.get('/contact', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'contact.html'));
+});
+
+app.get('/industries', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'industries.html'));
+});
+
+app.get('/insights', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'insights.html'));
+});
+
+app.get('/security', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'security.html'));
+});
+
+app.get('/client-portal', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'client-portal.html'));
 });
 
 // Dedicated Page Routes

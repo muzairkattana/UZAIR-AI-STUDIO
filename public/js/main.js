@@ -871,19 +871,69 @@ function initAiAssistant() {
 }
 
 /* ============================================================
-   8. STUDIO METRICS DISPLAY (INSTANT AUTHORITATIVE VALUES)
+   8. STUDIO METRICS DISPLAY (ANIMATED SCROLL-IN COUNTERS)
    ============================================================ */
 function initStatsCounter() {
   const statNumbers = document.querySelectorAll('.stat-number');
   if (!statNumbers.length) return;
 
-  statNumbers.forEach(num => {
-    const target = parseFloat(num.dataset.target);
-    if (Number.isNaN(target)) return;
-    const suffix = num.dataset.suffix || '';
+  const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function formatStatValue(val, target, suffix) {
     const isDecimal = target % 1 !== 0;
-    num.textContent = (isDecimal ? target.toFixed(1) : Math.floor(target)) + suffix;
-  });
+    return (isDecimal ? val.toFixed(1) : Math.round(val)) + suffix;
+  }
+
+  function animateStat(el) {
+    if (el.dataset.animated === 'true') return;
+    el.dataset.animated = 'true';
+
+    const target = parseFloat(el.dataset.target);
+    if (Number.isNaN(target)) return;
+    const suffix = el.dataset.suffix || '';
+
+    if (prefersReduced) {
+      el.textContent = formatStatValue(target, target, suffix);
+      return;
+    }
+
+    const duration = 680;
+    const startTime = performance.now();
+    const startVal = target > 10 ? Math.floor(target * 0.25) : 0;
+
+    function tick(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const current = startVal + (target - startVal) * eased;
+      el.textContent = formatStatValue(current, target, suffix);
+
+      if (progress < 1) {
+        requestAnimationFrame(tick);
+      } else {
+        el.textContent = formatStatValue(target, target, suffix);
+      }
+    }
+
+    requestAnimationFrame(tick);
+  }
+
+  if ('IntersectionObserver' in window && !prefersReduced) {
+    const observer = new IntersectionObserver(
+      entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            animateStat(entry.target);
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.2 }
+    );
+    statNumbers.forEach(el => observer.observe(el));
+  } else {
+    statNumbers.forEach(el => animateStat(el));
+  }
 }
 
 /* ============================================================
@@ -987,23 +1037,28 @@ function initHeroInteractive() {
   const codeStage = document.getElementById('heroCodeStage');
 
   if (btnVisual && btnCode && visualStage && codeStage) {
-    btnVisual.addEventListener('click', () => {
-      btnVisual.classList.add('active');
-      btnVisual.setAttribute('aria-pressed', 'true');
-      btnCode.classList.remove('active');
-      btnCode.setAttribute('aria-pressed', 'false');
-      visualStage.style.display = 'flex';
-      codeStage.style.display = 'none';
-    });
+    function switchViewMode(mode) {
+      const showVisual = mode === 'visual';
+      btnVisual.classList.toggle('active', showVisual);
+      btnVisual.setAttribute('aria-pressed', String(showVisual));
+      btnCode.classList.toggle('active', !showVisual);
+      btnCode.setAttribute('aria-pressed', String(!showVisual));
 
-    btnCode.addEventListener('click', () => {
-      btnCode.classList.add('active');
-      btnCode.setAttribute('aria-pressed', 'true');
-      btnVisual.classList.remove('active');
-      btnVisual.setAttribute('aria-pressed', 'false');
-      visualStage.style.display = 'none';
-      codeStage.style.display = 'flex';
-    });
+      const incoming = showVisual ? visualStage : codeStage;
+      const outgoing = showVisual ? codeStage : visualStage;
+
+      outgoing.style.display = 'none';
+      incoming.style.display = 'flex';
+      incoming.classList.add('is-switching');
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          incoming.classList.remove('is-switching');
+        });
+      });
+    }
+
+    btnVisual.addEventListener('click', () => switchViewMode('visual'));
+    btnCode.addEventListener('click', () => switchViewMode('code'));
   }
 
   // Copy Code Button
@@ -1033,7 +1088,7 @@ function initHeroInteractive() {
         { val: '< 1.2s', lbl: 'Load Velocity' },
         { val: '3.4x', lbl: 'Conversion Lift' }
       ],
-      tags: ['Next.js 15 & React 19', 'AWS Cloud Native', 'PostgreSQL / Supabase', 'Docker & Kubernetes', 'SOC2 Security SLA'],
+      tags: ['Next.js 15 & React 19', 'AWS Cloud', 'PostgreSQL', 'Docker CI/CD', 'SOC2'],
       codeLang: 'TypeScript • Next.js 15 Clean Architecture',
       code: `<span class="c-keyword">import</span> { <span class="c-type">AIService</span>, <span class="c-type">CloudSLA</span> } <span class="c-keyword">from</span> <span class="c-str">'@uzair-ai/core'</span>;
 
@@ -1060,7 +1115,7 @@ function initHeroInteractive() {
         { val: '60 FPS', lbl: 'Native Fluidity' },
         { val: '4.9 ★', lbl: 'App Store Rating' }
       ],
-      tags: ['Flutter & Dart', 'React Native Core', 'iOS Swift / UIKit', 'Android Kotlin Engine', 'Real-Time Sync'],
+      tags: ['Flutter & Dart', 'React Native', 'iOS Swift', 'Android Kotlin', 'Offline Sync'],
       codeLang: 'Dart / Flutter • State Architecture',
       code: `<span class="c-keyword">import</span> <span class="c-str">'package:flutter/material.dart'</span>;
 <span class="c-keyword">import</span> <span class="c-str">'package:uzair_ai/engine.dart'</span>;
@@ -1086,7 +1141,7 @@ function initHeroInteractive() {
         { val: '85%', lbl: 'Auto-Resolution' },
         { val: '100%', lbl: 'Data Privacy' }
       ],
-      tags: ['OpenAI & Gemini API', 'Python & FastAPI', 'LangChain & LlamaIndex', 'Vector Database & RAG', 'Autonomous Agents'],
+      tags: ['Gemini & OpenAI', 'Python & FastAPI', 'LangChain', 'Vector RAG', 'Agents'],
       codeLang: 'Python 3.11 • Autonomous AI Agent Engine',
       code: `<span class="c-keyword">from</span> fastapi <span class="c-keyword">import</span> FastAPI, Depends
 <span class="c-keyword">from</span> uzair_ai.agents <span class="c-keyword">import</span> AutonomousNeuralSquad
@@ -1134,36 +1189,42 @@ app = FastAPI(title=<span class="c-str">"Uzair AI Studio Neural Core"</span>)
     const data = capabilities[key];
     if (!data) return;
 
-    if (stageImg) {
-      stageImg.style.opacity = '0';
-      setTimeout(() => {
+    if (visualStage) visualStage.classList.add('is-switching');
+    if (codeStage) codeStage.classList.add('is-switching');
+
+    setTimeout(() => {
+      if (stageImg) {
         stageImg.src = data.image;
         stageImg.alt = data.label;
-        stageImg.style.opacity = '1';
-      }, 120);
-    }
+      }
 
-    if (stageLabel) stageLabel.textContent = data.label;
+      if (stageLabel) stageLabel.textContent = data.label;
 
-    if (metricVal1 && data.metrics[0]) {
-      metricVal1.textContent = data.metrics[0].val;
-      metricLbl1.textContent = data.metrics[0].lbl;
-    }
-    if (metricVal2 && data.metrics[1]) {
-      metricVal2.textContent = data.metrics[1].val;
-      metricLbl2.textContent = data.metrics[1].lbl;
-    }
-    if (metricVal3 && data.metrics[2]) {
-      metricVal3.textContent = data.metrics[2].val;
-      metricLbl3.textContent = data.metrics[2].lbl;
-    }
+      if (metricVal1 && data.metrics[0]) {
+        metricVal1.textContent = data.metrics[0].val;
+        metricLbl1.textContent = data.metrics[0].lbl;
+      }
+      if (metricVal2 && data.metrics[1]) {
+        metricVal2.textContent = data.metrics[1].val;
+        metricLbl2.textContent = data.metrics[1].lbl;
+      }
+      if (metricVal3 && data.metrics[2]) {
+        metricVal3.textContent = data.metrics[2].val;
+        metricLbl3.textContent = data.metrics[2].lbl;
+      }
 
-    if (tagsContainer) {
-      tagsContainer.textContent = data.tags.join(' · ');
-    }
+      if (tagsContainer) {
+        tagsContainer.textContent = data.tags.join(' · ');
+      }
 
-    if (codeLangLabel) codeLangLabel.textContent = data.codeLang;
-    if (codeSnippet) codeSnippet.innerHTML = `<code>${data.code}</code>`;
+      if (codeLangLabel) codeLangLabel.textContent = data.codeLang;
+      if (codeSnippet) codeSnippet.innerHTML = `<code>${data.code}</code>`;
+
+      requestAnimationFrame(() => {
+        if (visualStage) visualStage.classList.remove('is-switching');
+        if (codeStage) codeStage.classList.remove('is-switching');
+      });
+    }, 110);
   }
 
   tabs.forEach(tab => {
@@ -1209,25 +1270,117 @@ function initInternshipModule() {
     });
   });
 
-  // Live Portal Settings (Check if form is turned ON or OFF by Admin)
-  fetch('/api/internship/settings')
-    .then(r => r.json())
-    .then(j => {
-      if (j.success && j.settings && !j.settings.registrationActive) {
-        const alertEl = document.getElementById('internAlertBox');
-        const submitBtn = document.getElementById('btnSubmitInternship');
-        if (alertEl) {
-          alertEl.className = 'intern-alert-container error';
-          alertEl.textContent = j.settings.closedMessage || 'Internship applications are currently paused.';
-          alertEl.style.display = 'block';
+  // Live Portal Settings (Strict Lock When Responses Are Turned OFF by Admin)
+  const closedNoticeEl = document.getElementById('internClosedNotice');
+  const closedMsgTextEl = document.getElementById('internClosedMessageText');
+  const closedStatusEyebrow = document.getElementById('internRegStatusEyebrow');
+  const closedSubtitleEl = document.getElementById('internRegSubtitle');
+  const closedCheckStatusBtn = document.getElementById('btnClosedCheckStatus');
+  const closedWhatsappLink = document.getElementById('btnClosedWhatsappLink');
+  const defaultOpenSubtitle = closedSubtitleEl
+    ? closedSubtitleEl.textContent
+    : 'Complete the 3 quick steps below to reserve your slot and generate your official Registration ID.';
+
+  let isPublicRegistrationOpen = true;
+  let currentClosedMessage = 'Internship registrations for this batch are currently closed. New submissions are paused by administration.';
+
+  if (closedCheckStatusBtn) {
+    closedCheckStatusBtn.addEventListener('click', () => {
+      switchInternTab('check-status');
+    });
+  }
+
+  function applyPublicRegistrationAvailability(settings) {
+    const formEl = document.getElementById('internshipWebForm');
+    const receiptEl = document.getElementById('internSuccessReceipt');
+    const progBadge = document.getElementById('internProgressLabel');
+    const submitBtnEl = document.getElementById('btnSubmitInternship');
+
+    const active = Boolean(settings && settings.registrationActive === true);
+    isPublicRegistrationOpen = active;
+
+    if (settings && typeof settings.closedMessage === 'string' && settings.closedMessage.trim()) {
+      currentClosedMessage = settings.closedMessage.trim();
+    }
+
+    if (closedWhatsappLink && settings && typeof settings.coordinatorWhatsApp === 'string') {
+      const cleanDigits = settings.coordinatorWhatsApp.replace(/[^\d]/g, '');
+      if (cleanDigits.length >= 8) {
+        closedWhatsappLink.href = `https://wa.me/${cleanDigits}?text=Hello%20Uzair%20AI%20Studio,%20I%20would%20like%20information%20about%20the%20next%20internship%20batch.`;
+      }
+    }
+
+    if (!active) {
+      if (closedStatusEyebrow) {
+        closedStatusEyebrow.textContent = 'Registration Closed';
+        closedStatusEyebrow.classList.add('eyebrow-closed');
+      }
+      if (closedSubtitleEl) {
+        closedSubtitleEl.textContent = 'New applications are currently paused by administration. You can still check an existing application status below.';
+      }
+      if (progBadge) progBadge.style.display = 'none';
+      if (closedMsgTextEl) closedMsgTextEl.textContent = currentClosedMessage;
+      if (closedNoticeEl) closedNoticeEl.style.display = 'block';
+      if (formEl) {
+        formEl.style.display = 'none';
+        formEl.querySelectorAll('input, select, textarea, button').forEach((el) => {
+          el.disabled = true;
+        });
+      }
+      if (submitBtnEl) {
+        submitBtnEl.disabled = true;
+        submitBtnEl.textContent = 'Application Entry Closed';
+      }
+    } else {
+      if (closedStatusEyebrow) {
+        closedStatusEyebrow.textContent = 'Registration Active';
+        closedStatusEyebrow.classList.remove('eyebrow-closed');
+      }
+      if (closedSubtitleEl) {
+        closedSubtitleEl.textContent = defaultOpenSubtitle;
+      }
+      if (closedNoticeEl) closedNoticeEl.style.display = 'none';
+      const receiptVisible = receiptEl && receiptEl.style.display !== 'none';
+      if (!receiptVisible) {
+        if (progBadge) progBadge.style.display = '';
+        if (formEl) {
+          formEl.style.display = '';
+          formEl.querySelectorAll('input, select, textarea, button').forEach((el) => {
+            el.disabled = false;
+          });
         }
-        if (submitBtn) {
-          submitBtn.disabled = true;
-          submitBtn.innerHTML = '<span>Application Entry Closed</span>';
+        if (submitBtnEl) {
+          submitBtnEl.disabled = false;
+          submitBtnEl.innerHTML = '<span>Submit Official Internship Application</span>';
         }
       }
-    })
-    .catch(() => {});
+    }
+  }
+
+  async function syncPublicRegistrationStatus() {
+    try {
+      const response = await fetch(`/api/internship/settings?t=${Date.now()}`, {
+        cache: 'no-store'
+      });
+      if (!response.ok) return;
+      const j = await response.json();
+      if (j && j.success && j.settings) {
+        applyPublicRegistrationAvailability(j.settings);
+      }
+    } catch (e) {}
+  }
+
+  syncPublicRegistrationStatus();
+
+  window.addEventListener('pageshow', () => {
+    syncPublicRegistrationStatus();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      syncPublicRegistrationStatus();
+    }
+  });
 
   // Name Validation & Live Capitalization Indicator (delegated to UzairHomeHelpers)
   const fullNameInput = document.getElementById('internFullName');
@@ -1265,82 +1418,251 @@ function initInternshipModule() {
     }
   }
 
-  // Form Submission
+  // 3-Step Wizard State, Inline Validation & Form Submission
   const form = document.getElementById('internshipWebForm');
   const alertBox = document.getElementById('internAlertBox');
   const submitBtn = document.getElementById('btnSubmitInternship');
   const successCard = document.getElementById('internSuccessReceipt');
+  const stepPanels = form ? form.querySelectorAll('.intern-form-step') : [];
+  const stepPills = form ? form.querySelectorAll('.intern-step-pill') : [];
+  const progressFill = document.getElementById('internProgressFill');
+  const progressTrack = document.getElementById('internProgressTrack');
+  const progressLabel = document.getElementById('internProgressLabel');
+  let currentStep = 1;
+
+  function collectInternshipValues() {
+    return {
+      fullName: (document.getElementById('internFullName')?.value || '').trim(),
+      email: (document.getElementById('internEmail')?.value || '').trim(),
+      whatsapp: (document.getElementById('internWhatsapp')?.value || '').trim(),
+      gender: document.querySelector('input[name="internGender"]:checked')?.value || '',
+      dob: document.getElementById('internDob')?.value || '',
+      city: (document.getElementById('internCity')?.value || '').trim(),
+      qualification: (document.getElementById('internQualification')?.value || '').trim(),
+      institute: (document.getElementById('internInstitute')?.value || '').trim(),
+      degree: (document.getElementById('internDegree')?.value || '').trim(),
+      domain: (document.getElementById('internDomain')?.value || '').trim(),
+      trackDuration: (document.getElementById('internDuration')?.value || '2 Months').trim(),
+      joinedWa: document.querySelector('input[name="internJoinedWa"]:checked')?.value || 'No',
+      confirmed: Boolean(document.getElementById('internConfirmPolicy')?.checked)
+    };
+  }
+
+  function clearStepErrors(stepNum) {
+    if (!form) return;
+    const panel = stepNum ? form.querySelector(`.intern-form-step[data-step="${stepNum}"]`) : form;
+    if (!panel) return;
+    panel.querySelectorAll('.input-invalid').forEach(el => el.classList.remove('input-invalid'));
+    panel.querySelectorAll('.field-error-msg').forEach(el => {
+      el.textContent = '';
+      el.classList.remove('visible');
+    });
+  }
+
+  function clearFieldError(fieldKey) {
+    if (!form || !fieldKey) return;
+    const inputEl = document.getElementById(fieldKey);
+    if (inputEl) inputEl.classList.remove('input-invalid');
+    const errEl = form.querySelector(`.field-error-msg[data-error-for="${fieldKey}"]`);
+    if (errEl) {
+      errEl.textContent = '';
+      errEl.classList.remove('visible');
+    }
+  }
+
+  function renderStepErrors(errors) {
+    if (!form || !errors) return;
+    const keys = Object.keys(errors);
+    keys.forEach(key => {
+      const inputEl = document.getElementById(key);
+      if (inputEl) inputEl.classList.add('input-invalid');
+      const errEl = form.querySelector(`.field-error-msg[data-error-for="${key}"]`);
+      if (errEl) {
+        errEl.textContent = errors[key];
+        errEl.classList.add('visible');
+      }
+    });
+    if (keys.length) {
+      const firstInput = document.getElementById(keys[0]) || form.querySelector(`[name="${keys[0]}"]`);
+      if (firstInput && typeof firstInput.focus === 'function') {
+        firstInput.focus({ preventScroll: false });
+      }
+    }
+  }
+
+  function validateStep(stepNum) {
+    clearStepErrors(stepNum);
+    const values = collectInternshipValues();
+    if (window.UzairHomeHelpers && typeof window.UzairHomeHelpers.validateInternshipStep === 'function') {
+      const res = window.UzairHomeHelpers.validateInternshipStep(stepNum, values);
+      if (!res.valid) {
+        renderStepErrors(res.errors);
+      }
+      return res;
+    }
+    return { valid: true, errors: {}, message: '' };
+  }
+
+  function goToInternStep(targetStep, shouldScroll = false) {
+    currentStep = Math.max(1, Math.min(3, targetStep));
+    stepPanels.forEach(panel => {
+      const pStep = parseInt(panel.dataset.step, 10);
+      panel.classList.toggle('active', pStep === currentStep);
+    });
+    stepPills.forEach(pill => {
+      const pStep = parseInt(pill.dataset.stepTarget, 10);
+      pill.classList.toggle('active', pStep === currentStep);
+      pill.classList.toggle('completed', pStep < currentStep);
+      if (pStep === currentStep) {
+        pill.setAttribute('aria-current', 'step');
+      } else {
+        pill.removeAttribute('aria-current');
+      }
+    });
+    if (progressFill) {
+      progressFill.style.width = `${(currentStep / 3) * 100}%`;
+    }
+    if (progressTrack) {
+      progressTrack.setAttribute('aria-valuenow', String(currentStep));
+    }
+    if (progressLabel) {
+      progressLabel.textContent = `Step ${currentStep} of 3`;
+    }
+    if (shouldScroll && form) {
+      const cardEl = form.closest('.intern-form-card');
+      if (cardEl) cardEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
 
   if (form) {
+    // Clear inline field errors live on input/change
+    form.querySelectorAll('input, select').forEach(el => {
+      const eventName = el.tagName === 'SELECT' || el.type === 'radio' || el.type === 'checkbox' || el.type === 'date' ? 'change' : 'input';
+      el.addEventListener(eventName, () => {
+        const key = el.id || el.name;
+        clearFieldError(key);
+        if (alertBox && alertBox.style.display !== 'none') {
+          alertBox.style.display = 'none';
+        }
+      });
+    });
+
+    const btnNext1 = document.getElementById('btnInternNext1');
+    const btnBack2 = document.getElementById('btnInternBack2');
+    const btnNext2 = document.getElementById('btnInternNext2');
+    const btnBack3 = document.getElementById('btnInternBack3');
+
+    if (btnNext1) {
+      btnNext1.addEventListener('click', () => {
+        const check = validateStep(1);
+        if (check.valid) goToInternStep(2, true);
+      });
+    }
+
+    if (btnBack2) {
+      btnBack2.addEventListener('click', () => goToInternStep(1, true));
+    }
+
+    if (btnNext2) {
+      btnNext2.addEventListener('click', () => {
+        const check = validateStep(2);
+        if (check.valid) goToInternStep(3, true);
+      });
+    }
+
+    if (btnBack3) {
+      btnBack3.addEventListener('click', () => goToInternStep(2, true));
+    }
+
+    // Step indicator pill navigation
+    stepPills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        const target = parseInt(pill.dataset.stepTarget, 10);
+        if (target === currentStep) return;
+        if (target < currentStep) {
+          goToInternStep(target, false);
+          return;
+        }
+        // Validate each step up to target
+        for (let s = currentStep; s < target; s++) {
+          const check = validateStep(s);
+          if (!check.valid) {
+            goToInternStep(s, false);
+            return;
+          }
+        }
+        goToInternStep(target, false);
+      });
+    });
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+
+      if (!isPublicRegistrationOpen) {
+        applyPublicRegistrationAvailability({
+          registrationActive: false,
+          closedMessage: currentClosedMessage
+        });
+        return;
+      }
 
       if (alertBox) {
         alertBox.style.display = 'none';
         alertBox.className = 'intern-alert-container';
       }
 
-      const fullName = (document.getElementById('internFullName')?.value || '').trim();
-      const email = (document.getElementById('internEmail')?.value || '').trim();
-      const whatsapp = (document.getElementById('internWhatsapp')?.value || '').trim();
-      const gender = document.querySelector('input[name="internGender"]:checked')?.value;
-      const dob = document.getElementById('internDob')?.value;
-      const city = (document.getElementById('internCity')?.value || '').trim();
-      const qualification = (document.getElementById('internQualification')?.value || document.querySelector('input[name="internQualification"]:checked')?.value || '').trim();
-      const institute = (document.getElementById('internInstitute')?.value || '').trim();
-      const degree = document.getElementById('internDegree')?.value;
-      const domain = (document.getElementById('internDomain')?.value || document.querySelector('input[name="internDomain"]:checked')?.value || '').trim();
-      const trackDuration = (document.getElementById('internDuration')?.value || document.querySelector('input[name="internDuration"]:checked')?.value || '2 Months').trim();
-      const joinedWa = document.querySelector('input[name="internJoinedWa"]:checked')?.value || 'No';
-      const confirmed = document.getElementById('internConfirmPolicy')?.checked;
-
-      // Basic client checks
-      if (!fullName || !email || !whatsapp || !gender || !dob || !city || !qualification || !institute || !degree || !domain) {
-        showAlert('Please complete all required fields (*).', 'error');
-        return;
+      // Validate all 3 steps cleanly
+      for (let s = 1; s <= 3; s++) {
+        const check = validateStep(s);
+        if (!check.valid) {
+          goToInternStep(s, true);
+          if (s === 3) {
+            showAlert(check.message || 'Please complete all required fields before submitting.', 'error');
+          }
+          return;
+        }
       }
 
-      if (!confirmed) {
-        showAlert('Please acknowledge the declaration checkbox before submitting.', 'error');
-        return;
-      }
-
-      // Check capitalization
-      const capsCheck = validateCaps(fullName);
-      if (capsCheck.status === 'error') {
-        showAlert(capsCheck.msg + '. Click the ✨ "Auto-Capitalize" button to fix it instantly.', 'error');
-        return;
-      }
+      const values = collectInternshipValues();
 
       // Submit
       submitBtn.disabled = true;
       const originalBtnText = submitBtn.innerHTML;
-      submitBtn.innerHTML = `<span>⏳ Processing Registration...</span>`;
+      submitBtn.innerHTML = '<span>Processing Registration...</span>';
 
       try {
         const response = await fetch('/api/internship/apply', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          cache: 'no-store',
           body: JSON.stringify({
-            fullName,
-            email,
-            whatsapp,
-            gender,
-            dob,
-            city,
-            qualification,
-            institute,
-            degree,
-            domain,
-            trackDuration,
-            whatsappGroupJoined: joinedWa
+            fullName: values.fullName,
+            email: values.email,
+            whatsapp: values.whatsapp,
+            gender: values.gender,
+            dob: values.dob,
+            city: values.city,
+            qualification: values.qualification,
+            institute: values.institute,
+            degree: values.degree,
+            domain: values.domain,
+            trackDuration: values.trackDuration,
+            whatsappGroupJoined: values.joinedWa
           })
         });
 
         const result = await response.json();
 
+        if (response.status === 403 || result.registrationClosed) {
+          applyPublicRegistrationAvailability({
+            registrationActive: false,
+            closedMessage: result.message || currentClosedMessage
+          });
+          return;
+        }
+
         if (response.status === 409 || result.duplicate) {
-          showAlert(`⚠️ <strong>Multiple Submissions Policy:</strong> ${result.message}`, 'error');
+          showAlert(`Multiple Submissions Policy: ${result.message || 'Duplicate application detected.'}`, 'error');
           submitBtn.disabled = false;
           submitBtn.innerHTML = originalBtnText;
           return;
@@ -1377,7 +1699,7 @@ function initInternshipModule() {
 
       } catch (err) {
         console.error('Internship submission error:', err);
-        showAlert('Connection error. Please check your network or apply via Google Forms.', 'error');
+        showAlert('Connection error. Please check your network and try again.', 'error');
         submitBtn.disabled = false;
         submitBtn.innerHTML = originalBtnText;
       }
@@ -1399,9 +1721,9 @@ function initInternshipModule() {
       const code = document.getElementById('resReceiptId')?.textContent;
       if (code) {
         navigator.clipboard.writeText(code).then(() => {
-          btnCopyRefId.innerHTML = `<span>✅ Reference ID Copied!</span>`;
+          btnCopyRefId.textContent = 'Reference ID Copied';
           setTimeout(() => {
-            btnCopyRefId.innerHTML = `<span>📋 Copy Reference ID</span>`;
+            btnCopyRefId.textContent = 'Copy Reference ID';
           }, 2500);
         });
       }
@@ -1414,9 +1736,11 @@ function initInternshipModule() {
     btnReset.addEventListener('click', () => {
       successCard.style.display = 'none';
       form.reset();
+      clearStepErrors();
+      goToInternStep(1, false);
       form.style.display = 'block';
       submitBtn.disabled = false;
-      submitBtn.innerHTML = `<span>🚀 Submit Official Internship Application</span>`;
+      submitBtn.innerHTML = '<span>Submit Official Internship Application</span>';
     });
   }
 

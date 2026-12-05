@@ -121,7 +121,7 @@ async function adminFetch(url, options = {}) {
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
-  const res = await fetch(url, { ...options, headers });
+  const res = await fetch(url, { cache: 'no-store', ...options, headers });
   if (res.status === 401) {
     console.warn('[Admin Security] Unauthorized request detected. Redirecting to administrator login.');
     localStorage.removeItem('uzair_admin_token');
@@ -1929,21 +1929,88 @@ function exportConsultationsCsv() {
 /* ============================================================
    6. PORTAL & FORM SETTINGS (TURN FORM ON / OFF)
    ============================================================ */
+function updateAdminRegistrationIndicators(isActive, isUnsaved = false) {
+  const pill = document.getElementById('settingRegStatusPill');
+  if (pill) {
+    if (isActive) {
+      pill.textContent = isUnsaved ? 'OPEN (Unsaved — click Save)' : 'OPEN — Accepting Responses';
+      pill.style.background = isUnsaved ? '#FEF3C7' : '#ECFDF5';
+      pill.style.color = isUnsaved ? '#92400E' : '#065F46';
+      pill.style.borderColor = isUnsaved ? '#FCD34D' : '#A7F3D0';
+    } else {
+      pill.textContent = isUnsaved ? 'CLOSED (Unsaved — click Save)' : 'CLOSED — Responses Blocked';
+      pill.style.background = isUnsaved ? '#FEF3C7' : '#FEF2F2';
+      pill.style.color = isUnsaved ? '#92400E' : '#B91C1C';
+      pill.style.borderColor = isUnsaved ? '#FCD34D' : '#FECACA';
+    }
+  }
+
+  if (!isUnsaved) {
+    const kpiStatus = document.getElementById('kpiFormStatus');
+    const kpiSub = document.getElementById('kpiFormStatusSub');
+    if (kpiStatus && kpiSub) {
+      kpiStatus.textContent = isActive ? 'ONLINE' : 'PAUSED';
+      kpiStatus.style.color = isActive ? '#0F172A' : '#EF4444';
+      kpiSub.textContent = isActive ? 'Active Accepting' : 'Entry Closed';
+    }
+  }
+}
+
+function populateAdminSettingsForm(s) {
+  if (!s) return;
+  const isActive = s.registrationActive === true;
+  const regActive = document.getElementById('settingRegistrationActive');
+  if (regActive) regActive.checked = isActive;
+  if (document.getElementById('settingClosedMessage')) document.getElementById('settingClosedMessage').value = s.closedMessage || '';
+  if (document.getElementById('settingBatchName')) document.getElementById('settingBatchName').value = s.batchName || '';
+  if (document.getElementById('settingProgramDuration')) document.getElementById('settingProgramDuration').value = s.programDuration || '';
+  if (document.getElementById('settingCoordinatorWhatsApp')) document.getElementById('settingCoordinatorWhatsApp').value = s.coordinatorWhatsApp || '';
+
+  if (document.getElementById('settingInstructorName')) {
+    document.getElementById('settingInstructorName').value = s.instructorName || 'Engr. Saad';
+  }
+  if (document.getElementById('settingInstructorTitle')) {
+    document.getElementById('settingInstructorTitle').value = s.instructorTitle || 'Lead AI & Technical Instructor';
+  }
+  if (document.getElementById('settingStudioLocation')) {
+    document.getElementById('settingStudioLocation').value = s.studioLocation || '23200 MARDAN KPK';
+  }
+  if (document.getElementById('settingStudioEmail')) {
+    document.getElementById('settingStudioEmail').value = s.studioEmail || 'kmuzairkhan123@gmail.com';
+  }
+  if (document.getElementById('settingDefaultStartDate')) {
+    document.getElementById('settingDefaultStartDate').value = s.defaultStartDate || '';
+  }
+  if (document.getElementById('settingDefaultEndDate')) {
+    document.getElementById('settingDefaultEndDate').value = s.defaultEndDate || '';
+  }
+
+  updateAdminRegistrationIndicators(isActive, false);
+}
+
 function initSettingsManager() {
   const form = document.getElementById('portalSettingsForm');
   const alertBox = document.getElementById('settingsAlert');
+  const regToggle = document.getElementById('settingRegistrationActive');
+  const saveBtn = document.getElementById('btnSaveSettings');
+
+  if (regToggle) {
+    regToggle.addEventListener('change', () => {
+      updateAdminRegistrationIndicators(Boolean(regToggle.checked), true);
+    });
+  }
 
   if (form) {
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      alertBox.style.display = 'none';
+      if (alertBox) alertBox.style.display = 'none';
 
       const payload = {
-        registrationActive: document.getElementById('settingRegistrationActive').checked,
-        closedMessage: document.getElementById('settingClosedMessage').value.trim(),
-        batchName: document.getElementById('settingBatchName').value.trim(),
-        programDuration: document.getElementById('settingProgramDuration').value.trim(),
-        coordinatorWhatsApp: document.getElementById('settingCoordinatorWhatsApp').value.trim(),
+        registrationActive: Boolean(document.getElementById('settingRegistrationActive')?.checked),
+        closedMessage: document.getElementById('settingClosedMessage')?.value.trim() || '',
+        batchName: document.getElementById('settingBatchName')?.value.trim() || '',
+        programDuration: document.getElementById('settingProgramDuration')?.value.trim() || '',
+        coordinatorWhatsApp: document.getElementById('settingCoordinatorWhatsApp')?.value.trim() || '',
         instructorName: document.getElementById('settingInstructorName')?.value.trim() || 'Engr. Saad',
         instructorTitle: document.getElementById('settingInstructorTitle')?.value.trim() || 'Lead AI & Technical Instructor',
         studioLocation: document.getElementById('settingStudioLocation')?.value.trim() || '23200 MARDAN KPK',
@@ -1952,6 +2019,12 @@ function initSettingsManager() {
         defaultEndDate: document.getElementById('settingDefaultEndDate')?.value || ''
       };
 
+      const originalBtnHtml = saveBtn ? saveBtn.innerHTML : '';
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<span>Saving Portal Configuration...</span>';
+      }
+
       try {
         const res = await adminFetch('/api/admin/settings', {
           method: 'POST',
@@ -1959,79 +2032,58 @@ function initSettingsManager() {
           body: JSON.stringify(payload)
         });
         const json = await res.json();
-        if (json.success) {
-          alertBox.className = 'intern-alert-container success';
-          alertBox.textContent = '✅ Settings successfully updated! Changes are live on the website and documents.';
-          alertBox.style.display = 'block';
+        if (!res.ok || !json || !json.success || !json.settings) {
+          throw new Error((json && json.message) || 'Failed to save portal configuration.');
+        }
 
-          // Update KPI indicator
-          const kpiStatus = document.getElementById('kpiFormStatus');
-          const kpiSub = document.getElementById('kpiFormStatusSub');
-          if (kpiStatus && kpiSub) {
-            kpiStatus.textContent = payload.registrationActive ? 'ONLINE' : 'PAUSED';
-            kpiStatus.style.color = payload.registrationActive ? '#0F172A' : '#EF4444';
-            kpiSub.textContent = payload.registrationActive ? 'Active Accepting' : 'Entry Closed';
-          }
+        const savedSettings = json.settings;
+        if (window.UzairLocalDB) {
+          await window.UzairLocalDB.saveSettings(savedSettings);
+        }
+        populateAdminSettingsForm(savedSettings);
+
+        if (alertBox) {
+          alertBox.className = 'intern-alert-container success';
+          alertBox.textContent = savedSettings.registrationActive
+            ? 'Settings saved! Public registration is now OPEN and accepting applications.'
+            : 'Settings saved! Public registration is now CLOSED — the form is locked and new submissions are blocked.';
+          alertBox.style.display = 'block';
         }
       } catch (err) {
-        alertBox.className = 'intern-alert-container error';
-        alertBox.textContent = 'Error saving portal configuration.';
-        alertBox.style.display = 'block';
+        if (alertBox) {
+          alertBox.className = 'intern-alert-container error';
+          alertBox.textContent = err && err.message ? err.message : 'Error saving portal configuration.';
+          alertBox.style.display = 'block';
+        }
+      } finally {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.innerHTML = originalBtnHtml || '<span>💾 Save Portal Configuration</span>';
+        }
       }
     });
   }
 }
 
 async function loadSettings() {
-  function populateSettings(s) {
-    if (!s) return;
-    const regActive = document.getElementById('settingRegistrationActive');
-    if (regActive) regActive.checked = !!s.registrationActive;
-    if (document.getElementById('settingClosedMessage')) document.getElementById('settingClosedMessage').value = s.closedMessage || '';
-    if (document.getElementById('settingBatchName')) document.getElementById('settingBatchName').value = s.batchName || '';
-    if (document.getElementById('settingProgramDuration')) document.getElementById('settingProgramDuration').value = s.programDuration || '';
-    if (document.getElementById('settingCoordinatorWhatsApp')) document.getElementById('settingCoordinatorWhatsApp').value = s.coordinatorWhatsApp || '';
-
-    if (document.getElementById('settingInstructorName')) {
-      document.getElementById('settingInstructorName').value = s.instructorName || 'Engr. Saad';
-    }
-    if (document.getElementById('settingInstructorTitle')) {
-      document.getElementById('settingInstructorTitle').value = s.instructorTitle || 'Lead AI & Technical Instructor';
-    }
-    if (document.getElementById('settingStudioLocation')) {
-      document.getElementById('settingStudioLocation').value = s.studioLocation || '23200 MARDAN KPK';
-    }
-    if (document.getElementById('settingStudioEmail')) {
-      document.getElementById('settingStudioEmail').value = s.studioEmail || 'kmuzairkhan123@gmail.com';
-    }
-    if (document.getElementById('settingDefaultStartDate')) {
-      document.getElementById('settingDefaultStartDate').value = s.defaultStartDate || '';
-    }
-    if (document.getElementById('settingDefaultEndDate')) {
-      document.getElementById('settingDefaultEndDate').value = s.defaultEndDate || '';
-    }
-
-    const kpiStatus = document.getElementById('kpiFormStatus');
-    const kpiSub = document.getElementById('kpiFormStatusSub');
-    if (kpiStatus && kpiSub) {
-      kpiStatus.textContent = s.registrationActive ? 'ONLINE' : 'PAUSED';
-      kpiStatus.style.color = s.registrationActive ? '#0F172A' : '#EF4444';
-      kpiSub.textContent = s.registrationActive ? 'Active Accepting' : 'Entry Closed';
-    }
-  }
-
   try {
-    const res = await adminFetch('/api/admin/settings');
+    const res = await adminFetch(`/api/admin/settings?t=${Date.now()}`, {
+      cache: 'no-store'
+    });
     const json = await res.json();
-    if (!json.success) throw new Error(json.message);
+    if (!res.ok || !json || !json.success || !json.settings) {
+      throw new Error((json && json.message) || 'Unable to load settings');
+    }
 
     const s = json.settings;
-    if (window.UzairLocalDB) window.UzairLocalDB.saveSettings(s);
-    populateSettings(s);
+    if (window.UzairLocalDB) {
+      await window.UzairLocalDB.saveSettings(s);
+    }
+    populateAdminSettingsForm(s);
   } catch (err) {
     if (window.UzairLocalDB) {
       const cached = await window.UzairLocalDB.getSettings();
-      if (cached) populateSettings(cached);
+      if (cached) populateAdminSettingsForm(cached);
     }
   }
 }

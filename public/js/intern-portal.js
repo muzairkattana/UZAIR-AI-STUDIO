@@ -233,28 +233,72 @@
     });
   }
 
-  // Check Admin Registration Settings Gate
+  // Check Admin Registration Settings Gate (No-Store Live Sync)
+  let internPortalRegistrationOpen = true;
+  let internPortalClosedMessage = 'Registrations for new interns are currently paused by administration.';
+
+  function applyPortalRegistrationState(isActive, closedMessage) {
+    internPortalRegistrationOpen = Boolean(isActive);
+    if (typeof closedMessage === 'string' && closedMessage.trim()) {
+      internPortalClosedMessage = closedMessage.trim();
+    }
+
+    const submitBtn = document.getElementById('btnRegisterSubmit');
+    if (!internPortalRegistrationOpen) {
+      if (regClosedAlert) regClosedAlert.style.display = 'block';
+      if (regClosedMsg) regClosedMsg.textContent = internPortalClosedMessage;
+      if (regFieldsContainer) {
+        regFieldsContainer.style.opacity = '0.52';
+        regFieldsContainer.style.pointerEvents = 'none';
+        regFieldsContainer.querySelectorAll('input, select, textarea, button').forEach((el) => {
+          el.disabled = true;
+        });
+      }
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Registration Currently Closed';
+      }
+    } else {
+      if (regClosedAlert) regClosedAlert.style.display = 'none';
+      if (regFieldsContainer) {
+        regFieldsContainer.style.opacity = '';
+        regFieldsContainer.style.pointerEvents = '';
+        regFieldsContainer.querySelectorAll('input, select, textarea, button').forEach((el) => {
+          el.disabled = false;
+        });
+      }
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<span>Create Account &amp; Launch Portal &rarr;</span>';
+      }
+    }
+  }
+
   async function checkPublicRegistrationStatus() {
     try {
-      const res = await fetch('/api/internship/settings');
+      const res = await fetch(`/api/internship/settings?t=${Date.now()}`, {
+        cache: 'no-store'
+      });
+      if (!res.ok) return;
       const json = await res.json();
       if (json && json.success && json.settings) {
-        const active = json.settings.registrationActive;
-        if (!active) {
-          if (regClosedAlert) regClosedAlert.style.display = 'block';
-          if (regClosedMsg) regClosedMsg.textContent = json.settings.closedMessage || 'Registrations for new interns are currently paused by administration.';
-          if (regFieldsContainer) {
-            regFieldsContainer.querySelectorAll('input, select, button').forEach(el => el.disabled = true);
-          }
-        } else {
-          if (regClosedAlert) regClosedAlert.style.display = 'none';
-          if (regFieldsContainer) {
-            regFieldsContainer.querySelectorAll('input, select, button').forEach(el => el.disabled = false);
-          }
-        }
+        applyPortalRegistrationState(
+          json.settings.registrationActive === true,
+          json.settings.closedMessage
+        );
       }
     } catch (e) {}
   }
+
+  checkPublicRegistrationStatus();
+  window.addEventListener('pageshow', () => {
+    checkPublicRegistrationStatus();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      checkPublicRegistrationStatus();
+    }
+  });
 
   // Handle Login Submit
   if (loginForm) {
@@ -301,6 +345,12 @@
       e.preventDefault();
       clearAuthAlert();
 
+      if (!internPortalRegistrationOpen) {
+        applyPortalRegistrationState(false, internPortalClosedMessage);
+        showAuthAlert(internPortalClosedMessage, 'error');
+        return;
+      }
+
       const fullName = document.getElementById('regFullName').value.trim();
       const email = document.getElementById('regEmail').value.trim();
       const password = document.getElementById('regPassword').value.trim();
@@ -320,6 +370,7 @@
         const res = await fetch('/api/intern-portal/register', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          cache: 'no-store',
           body: JSON.stringify({
             fullName,
             email,
@@ -334,6 +385,12 @@
         });
         const json = await res.json();
 
+        if (res.status === 403 || (json && json.registrationClosed)) {
+          applyPortalRegistrationState(false, (json && json.message) || internPortalClosedMessage);
+          showAuthAlert((json && json.message) || internPortalClosedMessage, 'error');
+          return;
+        }
+
         if (res.ok && json.success && json.token) {
           localStorage.setItem(TOKEN_KEY, json.token);
           currentIntern = json.intern;
@@ -347,8 +404,10 @@
       } catch (err) {
         showAuthAlert('Network error creating account. Please retry.', 'error');
       } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<span>Create Account &amp; Launch Portal &rarr;</span>';
+        if (internPortalRegistrationOpen && btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<span>Create Account &amp; Launch Portal &rarr;</span>';
+        }
       }
     });
   }

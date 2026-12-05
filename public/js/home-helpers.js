@@ -99,11 +99,122 @@
     return text;
   }
 
+  function validateInternshipStep(stepIndex, values) {
+    const v = values || {};
+    const errors = {};
+
+    if (stepIndex === 1) {
+      const fullName = String(v.fullName || '').trim();
+      if (!fullName) {
+        errors.internFullName = 'Please enter your full name for your certificate.';
+      } else {
+        const cap = validateNameCapitalization(fullName);
+        if (cap.status === 'error') {
+          errors.internFullName = cap.msg + ' (use Auto-Capitalize).';
+        }
+      }
+
+      const email = String(v.email || '').trim();
+      if (!email) {
+        errors.internEmail = 'Email address is required.';
+      } else if (!isValidEmail(email)) {
+        errors.internEmail = 'Please enter a valid email address.';
+      }
+
+      const whatsapp = String(v.whatsapp || '').trim();
+      if (!whatsapp || whatsapp.replace(/\D/g, '').length < 7) {
+        errors.internWhatsapp = 'Please enter a valid WhatsApp number with country code.';
+      }
+
+      const dob = String(v.dob || '').trim();
+      if (!dob) {
+        errors.internDob = 'Date of birth is required.';
+      }
+
+      const city = String(v.city || '').trim();
+      if (!city) {
+        errors.internCity = 'Please enter your city and country.';
+      }
+
+      const gender = String(v.gender || '').trim();
+      if (!gender) {
+        errors.internGender = 'Please select your gender.';
+      }
+    } else if (stepIndex === 2) {
+      const qualification = String(v.qualification || '').trim();
+      if (!qualification) {
+        errors.internQualification = 'Please select your qualification tier.';
+      }
+
+      const institute = String(v.institute || '').trim();
+      if (!institute) {
+        errors.internInstitute = 'Please enter your university, college, or institute name.';
+      }
+
+      const degree = String(v.degree || '').trim();
+      if (!degree) {
+        errors.internDegree = 'Please select your degree program.';
+      }
+    } else if (stepIndex === 3) {
+      const duration = String(v.trackDuration || '').trim();
+      if (!duration) {
+        errors.internDuration = 'Please select an internship duration.';
+      }
+
+      const domain = String(v.domain || '').trim();
+      if (!domain) {
+        errors.internDomain = 'Please choose a specialization domain.';
+      }
+
+      const joinedWa = String(v.joinedWa || '').trim();
+      if (!joinedWa) {
+        errors.internJoinedWa = 'Please indicate whether you have joined the WhatsApp group.';
+      }
+
+      if (!v.confirmed) {
+        errors.internConfirmPolicy = 'Please confirm the declaration checkbox before submitting.';
+      }
+    }
+
+    const keys = Object.keys(errors);
+    return {
+      valid: keys.length === 0,
+      errors: errors,
+      message: keys.length ? errors[keys[0]] : ''
+    };
+  }
+
+  function calculateFormCompletionPercent(values) {
+    const v = values || {};
+    const checks = [
+      Boolean(String(v.fullName || '').trim() && validateNameCapitalization(v.fullName).status === 'valid'),
+      Boolean(isValidEmail(v.email)),
+      Boolean(String(v.whatsapp || '').replace(/\D/g, '').length >= 7),
+      Boolean(String(v.dob || '').trim()),
+      Boolean(String(v.city || '').trim()),
+      Boolean(String(v.gender || '').trim()),
+      Boolean(String(v.qualification || '').trim()),
+      Boolean(String(v.institute || '').trim()),
+      Boolean(String(v.degree || '').trim()),
+      Boolean(String(v.trackDuration || '').trim()),
+      Boolean(String(v.domain || '').trim()),
+      Boolean(v.confirmed)
+    ];
+
+    let done = 0;
+    for (let i = 0; i < checks.length; i++) {
+      if (checks[i]) done++;
+    }
+    return Math.round((done / checks.length) * 100);
+  }
+
   return {
     toTitleCaseName: toTitleCaseName,
     validateNameCapitalization: validateNameCapitalization,
     isValidEmail: isValidEmail,
     mapCapabilityTargetToService: mapCapabilityTargetToService,
-    parseCandidateIdFromQr: parseCandidateIdFromQr
+    parseCandidateIdFromQr: parseCandidateIdFromQr,
+    validateInternshipStep: validateInternshipStep,
+    calculateFormCompletionPercent: calculateFormCompletionPercent
   };
 });
