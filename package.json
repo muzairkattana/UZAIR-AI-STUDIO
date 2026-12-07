@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --test tests/home-helpers.test.js tests/settings-utils.test.js tests/site-helpers.test.js",
+    "test": "node --test tests/home-helpers.test.js tests/settings-utils.test.js tests/site-helpers.test.js tests/storage-engine.test.js",
     "dev": "node server.js",
     "start": "node server.js",
     "build": "echo Build completed"

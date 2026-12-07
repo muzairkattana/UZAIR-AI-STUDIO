@@ -104,14 +104,30 @@ const DOMAIN_CURRICULUMS_FILE = path.join(DATA_DIR, 'domain-curriculums.json');
 const NOTIFICATIONS_FILE = path.join(DATA_DIR, 'notifications.json');
 const CAREERS_FILE = path.join(DATA_DIR, 'careers.json');
 const SECURITY_REQUESTS_FILE = path.join(DATA_DIR, 'security-requests.json');
+const os = require('os');
 const crypto = require('crypto');
 const {
   DEFAULT_SETTINGS,
   normalizeSettings,
   mergeSettingsUpdate
 } = require('./lib/settings-utils');
+const {
+  createSettingsStore,
+  createJsonFileStore,
+  createRemoteKvAdapter,
+  createFirestoreAdapter
+} = require('./lib/storage-engine');
 
-let lastKnownSettings = null;
+const RUNTIME_FALLBACK_DIR = path.join(os.tmpdir(), 'uzair-ai-studio-data');
+const remoteSettingsAdapter = createRemoteKvAdapter(process.env) || createFirestoreAdapter(firebaseAdmin);
+const settingsStore = createSettingsStore({
+  primaryFile: SETTINGS_FILE,
+  fallbackDir: RUNTIME_FALLBACK_DIR,
+  remoteAdapter: remoteSettingsAdapter
+});
+const jsonFileStore = createJsonFileStore({
+  fallbackDir: RUNTIME_FALLBACK_DIR
+});
 
 function setNoStoreHeaders(res) {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
@@ -126,11 +142,14 @@ function hashPassword(pw) {
 }
 
 const SESSIONS_FILE = path.join(DATA_DIR, 'intern_sessions.json');
+const FALLBACK_SESSIONS_FILE = path.join(RUNTIME_FALLBACK_DIR, 'intern_sessions.json');
 
 function loadPersistedSessions() {
   try {
-    if (fs.existsSync(SESSIONS_FILE)) {
-      const data = JSON.parse(fs.readFileSync(SESSIONS_FILE, 'utf8') || '{}');
+    const candidates = [FALLBACK_SESSIONS_FILE, SESSIONS_FILE].filter(p => fs.existsSync(p));
+    if (candidates.length > 0) {
+      candidates.sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
+      const data = JSON.parse(fs.readFileSync(candidates[0], 'utf8') || '{}');
       return new Map(Object.entries(data));
     }
   } catch (err) {
@@ -140,9 +159,15 @@ function loadPersistedSessions() {
 }
 
 function savePersistedSessions() {
+  const serialized = JSON.stringify(Object.fromEntries(activeInternSessions), null, 2);
   try {
-    const obj = Object.fromEntries(activeInternSessions);
-    fs.writeFileSync(SESSIONS_FILE, JSON.stringify(obj, null, 2), 'utf8');
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(SESSIONS_FILE, serialized, 'utf8');
+    return;
+  } catch (err) {}
+  try {
+    fs.mkdirSync(RUNTIME_FALLBACK_DIR, { recursive: true });
+    fs.writeFileSync(FALLBACK_SESSIONS_FILE, serialized, 'utf8');
   } catch (err) {
     console.error('Error saving intern sessions:', err);
   }
@@ -288,32 +313,18 @@ function requireInternAuth(req, res, next) {
   next();
 }
 
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-}
+try {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+} catch (err) {}
 
 function readJsonFile(filePath) {
-  try {
-    if (!fs.existsSync(filePath)) {
-      fs.writeFileSync(filePath, JSON.stringify([], null, 2));
-      return [];
-    }
-    const data = fs.readFileSync(filePath, 'utf8');
-    return JSON.parse(data || '[]');
-  } catch (err) {
-    console.error(`Error reading ${filePath}:`, err);
-    return [];
-  }
+  return jsonFileStore.readArray(filePath);
 }
 
 function writeJsonFile(filePath, data) {
-  try {
-    fs.writeFileSync(filePath, JSON.stringify(data, null, 2));
-    return true;
-  } catch (err) {
-    console.error(`Error writing ${filePath}:`, err);
-    return false;
-  }
+  return jsonFileStore.writeArray(filePath, data);
 }
 
 function readNotifications() {
@@ -345,51 +356,19 @@ function pushServerNotification({ role = 'admin', title, body, url = '/', target
 }
 
 function readSettings() {
-  try {
-    if (!fs.existsSync(SETTINGS_FILE)) {
-      const defaultSettings = normalizeSettings({
-        ...DEFAULT_SETTINGS,
-        updatedAt: new Date().toISOString()
-      });
-      writeSettings(defaultSettings);
-      return defaultSettings;
-    }
-    const rawText = fs.readFileSync(SETTINGS_FILE, 'utf8');
-    const parsed = JSON.parse(rawText || '{}');
-    const normalized = normalizeSettings(parsed);
-    lastKnownSettings = normalized;
-    return normalized;
-  } catch (err) {
-    console.error(`Error reading ${SETTINGS_FILE}:`, err);
-    if (lastKnownSettings) return { ...lastKnownSettings };
-    return normalizeSettings({
-      registrationActive: false,
-      closedMessage: 'Registration is temporarily paused.'
-    });
-  }
+  return settingsStore.readSync();
+}
+
+async function readSettingsAsync() {
+  return settingsStore.readAsync();
 }
 
 function writeSettings(data) {
-  try {
-    const normalized = normalizeSettings(data);
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    const serialized = JSON.stringify(normalized, null, 2);
-    const tmpFile = `${SETTINGS_FILE}.${process.pid}.${Date.now()}.tmp`;
-    try {
-      fs.writeFileSync(tmpFile, serialized, 'utf8');
-      fs.renameSync(tmpFile, SETTINGS_FILE);
-    } catch (renameErr) {
-      try {
-        if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
-      } catch (e) {}
-      fs.writeFileSync(SETTINGS_FILE, serialized, 'utf8');
-    }
-    lastKnownSettings = normalized;
-    return true;
-  } catch (err) {
-    console.error(`Error writing ${SETTINGS_FILE}:`, err);
-    return false;
-  }
+  return settingsStore.writeSync(data);
+}
+
+async function writeSettingsAsync(data) {
+  return settingsStore.writeAsync(data);
 }
 
 // API: Health check
@@ -455,17 +434,19 @@ app.post('/api/contact', (req, res) => {
 });
 
 // API: Public Internship Settings
-app.get('/api/internship/settings', (req, res) => {
+app.get('/api/internship/settings', async (req, res) => {
   setNoStoreHeaders(res);
+  const currentSettings = await readSettingsAsync();
   res.json({
     success: true,
-    settings: readSettings()
+    settings: currentSettings
   });
 });
 
 // API: 2-Month Internship & Training Program Registration
-app.post('/api/internship/apply', (req, res) => {
-  const currentSettings = readSettings();
+app.post('/api/internship/apply', async (req, res) => {
+  setNoStoreHeaders(res);
+  const currentSettings = await readSettingsAsync();
   if (!currentSettings.registrationActive) {
     return res.status(403).json({
       success: false,
@@ -602,13 +583,14 @@ app.post('/api/internship/apply', (req, res) => {
 // ============================================================
 
 // API: Intern Portal - Register New Intern Account
-app.post('/api/intern-portal/register', (req, res) => {
-  const currentSettings = readSettings();
+app.post('/api/intern-portal/register', async (req, res) => {
+  setNoStoreHeaders(res);
+  const currentSettings = await readSettingsAsync();
   if (!currentSettings.registrationActive) {
     return res.status(403).json({
       success: false,
       registrationClosed: true,
-      message: currentSettings.closedMessage || 'Internship registrations for this batch are currently closed.'
+      message: currentSettings.closedMessage || 'Internship registrations for this batch are currently closed. Existing interns can still sign in.'
     });
   }
 
@@ -1995,18 +1977,19 @@ app.delete('/api/admin/interns/:id', requireAdminAuth, (req, res) => {
 });
 
 // Admin: Get / Update Form Settings
-app.get('/api/admin/settings', requireAdminAuth, (req, res) => {
+app.get('/api/admin/settings', requireAdminAuth, async (req, res) => {
   setNoStoreHeaders(res);
-  res.json({ success: true, settings: readSettings() });
+  const current = await readSettingsAsync();
+  res.json({ success: true, settings: current });
 });
 
-app.post('/api/admin/settings', requireAdminAuth, (req, res) => {
+app.post('/api/admin/settings', requireAdminAuth, async (req, res) => {
   setNoStoreHeaders(res);
-  const current = readSettings();
+  const current = await readSettingsAsync();
   const updated = mergeSettingsUpdate(current, req.body || {}, new Date().toISOString());
 
-  const saved = writeSettings(updated);
-  if (!saved) {
+  const saveResult = await writeSettingsAsync(updated);
+  if (!saveResult || !saveResult.saved) {
     return res.status(500).json({
       success: false,
       message: 'Failed to save portal settings to server storage. Please retry.'
@@ -2015,10 +1998,11 @@ app.post('/api/admin/settings', requireAdminAuth, (req, res) => {
 
   return res.json({
     success: true,
-    message: updated.registrationActive
-      ? 'Portal settings saved. Public registration is now OPEN.'
-      : 'Portal settings saved. Public registration is now CLOSED and submissions are blocked.',
-    settings: updated
+    storageMode: saveResult.storageMode,
+    message: saveResult.settings.registrationActive
+      ? 'Portal settings saved. Public applications and intern account registrations are now OPEN.'
+      : 'Portal settings saved. Public applications and new intern account registrations are now CLOSED — only existing interns can sign in.',
+    settings: saveResult.settings
   });
 });
 
@@ -2084,11 +2068,12 @@ app.delete('/api/admin/consultations/:id', requireAdminAuth, (req, res) => {
 });
 
 // Admin: Get Studio & Portal Analytics Stats
-app.get('/api/admin/stats', requireAdminAuth, (req, res) => {
+app.get('/api/admin/stats', requireAdminAuth, async (req, res) => {
+  setNoStoreHeaders(res);
   const internships = readJsonFile(INTERNSHIPS_FILE);
   const submissions = readJsonFile(SUBMISSIONS_FILE);
   const estimates = readJsonFile(ESTIMATES_FILE);
-  const settings = readSettings();
+  const settings = await readSettingsAsync();
 
   const domainCounts = {};
   const statusCounts = {};

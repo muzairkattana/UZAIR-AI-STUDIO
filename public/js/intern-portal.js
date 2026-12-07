@@ -224,6 +224,14 @@
     });
 
     tabBtnRegister.addEventListener('click', () => {
+      if (!internPortalRegistrationOpen) {
+        tabBtnLogin.classList.add('active');
+        tabBtnRegister.classList.remove('active');
+        loginForm.style.display = 'block';
+        registerForm.style.display = 'none';
+        showAuthAlert(internPortalClosedMessage, 'error');
+        return;
+      }
       tabBtnRegister.classList.add('active');
       tabBtnLogin.classList.remove('active');
       loginForm.style.display = 'none';
@@ -243,11 +251,30 @@
       internPortalClosedMessage = closedMessage.trim();
     }
 
+    const authNavTabs = document.getElementById('authNavTabs');
+    const loginOnlyClosedNotice = document.getElementById('loginOnlyClosedNotice');
+    const loginOnlyClosedMsg = document.getElementById('loginOnlyClosedMsg');
     const submitBtn = document.getElementById('btnRegisterSubmit');
+
     if (!internPortalRegistrationOpen) {
+      if (authNavTabs) authNavTabs.classList.add('login-only');
+      if (tabBtnRegister) {
+        tabBtnRegister.style.display = 'none';
+        tabBtnRegister.disabled = true;
+        tabBtnRegister.setAttribute('aria-hidden', 'true');
+        tabBtnRegister.classList.remove('active');
+      }
+      if (tabBtnLogin) tabBtnLogin.classList.add('active');
+      if (loginForm) loginForm.style.display = 'block';
+      if (registerForm) registerForm.style.display = 'none';
+
+      if (loginOnlyClosedMsg) loginOnlyClosedMsg.textContent = internPortalClosedMessage;
+      if (loginOnlyClosedNotice) loginOnlyClosedNotice.style.display = 'block';
+
       if (regClosedAlert) regClosedAlert.style.display = 'block';
       if (regClosedMsg) regClosedMsg.textContent = internPortalClosedMessage;
       if (regFieldsContainer) {
+        regFieldsContainer.style.display = 'none';
         regFieldsContainer.style.opacity = '0.52';
         regFieldsContainer.style.pointerEvents = 'none';
         regFieldsContainer.querySelectorAll('input, select, textarea, button').forEach((el) => {
@@ -259,8 +286,17 @@
         submitBtn.textContent = 'Registration Currently Closed';
       }
     } else {
+      if (authNavTabs) authNavTabs.classList.remove('login-only');
+      if (tabBtnRegister) {
+        tabBtnRegister.style.display = '';
+        tabBtnRegister.disabled = false;
+        tabBtnRegister.removeAttribute('aria-hidden');
+      }
+      if (loginOnlyClosedNotice) loginOnlyClosedNotice.style.display = 'none';
+
       if (regClosedAlert) regClosedAlert.style.display = 'none';
       if (regFieldsContainer) {
+        regFieldsContainer.style.display = '';
         regFieldsContainer.style.opacity = '';
         regFieldsContainer.style.pointerEvents = '';
         regFieldsContainer.querySelectorAll('input, select, textarea, button').forEach((el) => {

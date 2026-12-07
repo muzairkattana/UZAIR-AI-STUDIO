@@ -344,6 +344,9 @@
       margin-bottom: 22px;
       gap: 4px;
     }
+    .auth-nav-tabs.login-only {
+      grid-template-columns: 1fr;
+    }
     .auth-tab-btn {
       padding: 10px;
       border: none;
@@ -2548,9 +2551,14 @@
         <p style="font-size:0.85rem; color:#64748B; margin-top:4px;">Access your 8-week curriculum, milestones, and official credentials.</p>
       </div>
 
-      <div class="auth-nav-tabs">
+      <div class="auth-nav-tabs" id="authNavTabs">
         <button type="button" class="auth-tab-btn active" id="tabBtnLogin">🔐 Sign In</button>
         <button type="button" class="auth-tab-btn" id="tabBtnRegister">📝 Create Account / Apply</button>
+      </div>
+
+      <div id="loginOnlyClosedNotice" role="status" aria-live="polite" style="display:none; background:#FEF3C7; border:1px solid #FDE68A; border-radius:10px; padding:12px 14px; font-size:0.825rem; color:#92400E; margin-bottom:16px; line-height:1.5;">
+        <div style="font-weight:800; margin-bottom:4px;">🔒 New Registrations Closed — Existing Intern Sign In Only</div>
+        <div id="loginOnlyClosedMsg"></div>
       </div>
 
       <div id="authAlert" class="auth-alert"></div>

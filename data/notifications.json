@@ -1,5 +1,29 @@
 [
   {
+    "id": "NOTIF-MXDPZOJS-611",
+    "role": "intern",
+    "targetId": "UAIS-INT-MW7XAU6Y",
+    "title": "📜 Official Offer Letter Ready",
+    "body": "Your official formal Internship Offer Letter has been generated. You can view, verify, and direct print it anytime from the Document Vault.",
+    "url": "/intern-portal",
+    "tag": "offer_ready",
+    "read": false,
+    "timestamp": 1796675142664,
+    "createdAt": "2026-12-07T20:25:42.664Z"
+  },
+  {
+    "id": "NOTIF-MXDPZOJR-725",
+    "role": "intern",
+    "targetId": "UAIS-INT-MW7XAU6Y",
+    "title": "🎓 Welcome to Uzair AI Studio Portal",
+    "body": "Welcome Hamad Khan! Your 6 Months Cyber Security fellowship track is live. Track your weekly milestones and official credentials.",
+    "url": "/intern-portal",
+    "tag": "intern_welcome",
+    "read": false,
+    "timestamp": 1796675142663,
+    "createdAt": "2026-12-07T20:25:42.663Z"
+  },
+  {
     "id": "NOTIF-MW7TS3WV-683",
     "role": "client",
     "targetId": null,

@@ -1316,7 +1316,7 @@ function initInternshipModule() {
         closedStatusEyebrow.classList.add('eyebrow-closed');
       }
       if (closedSubtitleEl) {
-        closedSubtitleEl.textContent = 'New applications are currently paused by administration. You can still check an existing application status below.';
+        closedSubtitleEl.textContent = 'New applications and account registrations are currently paused. Existing interns can still sign in to the Intern Portal or check application status.';
       }
       if (progBadge) progBadge.style.display = 'none';
       if (closedMsgTextEl) closedMsgTextEl.textContent = currentClosedMessage;

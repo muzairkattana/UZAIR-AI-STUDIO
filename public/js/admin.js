@@ -2045,8 +2045,8 @@ function initSettingsManager() {
         if (alertBox) {
           alertBox.className = 'intern-alert-container success';
           alertBox.textContent = savedSettings.registrationActive
-            ? 'Settings saved! Public registration is now OPEN and accepting applications.'
-            : 'Settings saved! Public registration is now CLOSED — the form is locked and new submissions are blocked.';
+            ? 'Settings saved! Public internship applications and Intern Portal account registration are now OPEN.'
+            : 'Settings saved! Public applications and new account registrations are now CLOSED — existing interns can still log in.';
           alertBox.style.display = 'block';
         }
       } catch (err) {
