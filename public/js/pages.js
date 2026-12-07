@@ -201,6 +201,8 @@
   document.addEventListener('DOMContentLoaded', function () {
     const page = document.body.dataset.page || 'home';
 
+    initVisualPolish();
+
     // Standalone pages (without main.js) need shared shell handlers
     if (page !== 'home' && page !== 'internship') {
       initSharedShell();
@@ -219,6 +221,81 @@
     if (page === 'security') initSecurityPage();
     if (page === 'client-portal') initClientPortalPage();
   });
+
+  function initVisualPolish() {
+    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // 1. Precision Scroll Progress Hairline inside sticky header
+    const header = document.querySelector('.site-header');
+    if (header && !header.querySelector('.scroll-progress-bar')) {
+      const bar = document.createElement('div');
+      bar.className = 'scroll-progress-bar';
+      bar.setAttribute('aria-hidden', 'true');
+      header.appendChild(bar);
+
+      let ticking = false;
+      function updateScrollProgress() {
+        ticking = false;
+        const doc = document.documentElement;
+        const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+        const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+        bar.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
+      }
+
+      window.addEventListener('scroll', function () {
+        if (!ticking) {
+          ticking = true;
+          window.requestAnimationFrame(updateScrollProgress);
+        }
+      }, { passive: true });
+      updateScrollProgress();
+    }
+
+    // 2. Interactive Cursor Spotlight Glow on Obsidian Surfaces (Desktop fine pointer only)
+    if (!prefersReducedMotion && window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+      const spotlightTargets = document.querySelectorAll(
+        '.stat-box, .spotlight-panel-accent, .academy-spotlight-card, .contact-direct-card'
+      );
+      spotlightTargets.forEach(function (el) {
+        el.addEventListener('pointermove', function (e) {
+          const rect = el.getBoundingClientRect();
+          el.style.setProperty('--mx', (e.clientX - rect.left).toFixed(1) + 'px');
+          el.style.setProperty('--my', (e.clientY - rect.top).toFixed(1) + 'px');
+        }, { passive: true });
+      });
+    }
+
+    // 3. Subtle GPU-only Below-the-Fold Reveal Polish (Never blocks above-the-fold content)
+    if (!prefersReducedMotion && 'IntersectionObserver' in window) {
+      const candidates = document.querySelectorAll(
+        '.service-card, .portfolio-card, .testimonial-card, .process-step-card, .ecosystem-card, .service-detail-card, .engagement-card, .security-card, .standard-card'
+      );
+      const viewportHeight = window.innerHeight || 900;
+      const toObserve = [];
+
+      candidates.forEach(function (el) {
+        const rect = el.getBoundingClientRect();
+        if (rect.top > viewportHeight * 0.96) {
+          el.setAttribute('data-reveal', '');
+          toObserve.push(el);
+        }
+      });
+
+      if (toObserve.length) {
+        document.documentElement.classList.add('js-reveal-ready');
+        const io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-revealed');
+              io.unobserve(entry.target);
+            }
+          });
+        }, { rootMargin: '0px 0px -40px 0px', threshold: 0.05 });
+
+        toObserve.forEach(function (el) { io.observe(el); });
+      }
+    }
+  }
 
   function initSharedShell() {
     const header = document.querySelector('.site-header');
