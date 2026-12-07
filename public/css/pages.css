@@ -2305,6 +2305,17 @@
   box-shadow: 0 8px 20px rgba(221, 42, 123, 0.35);
 }
 
+.social-icon-btn.social-x:hover {
+  background: #090E1A;
+  box-shadow: 0 8px 20px rgba(9, 14, 26, 0.34);
+}
+
+.site-footer .social-icon-btn.social-x:hover {
+  background: #FFFFFF;
+  color: #090E1A;
+  box-shadow: 0 8px 20px rgba(255, 255, 255, 0.22);
+}
+
 /* Precision Top-Rim Accent Reveal on Major Interactive Cards */
 .service-card,
 .portfolio-card,
@@ -2379,12 +2390,13 @@
 
 .drawer-social-row {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
 }
 
 .drawer-social-row .social-icon-btn {
   width: 100%;
+  min-width: 0;
   min-height: 44px;
 }
 
@@ -2406,16 +2418,16 @@
 
 .social-connect-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
 }
 
 .social-connect-card {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 18px 20px;
+  gap: 12px;
+  padding: 16px 14px;
   background-color: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -2469,6 +2481,10 @@
 
 .social-connect-card.social-instagram:hover .social-connect-icon {
   background: linear-gradient(135deg, #F58529 0%, #DD2A7B 52%, #8134AF 100%);
+}
+
+.social-connect-card.social-x:hover .social-connect-icon {
+  background: #090E1A;
 }
 
 .social-connect-info {
