@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" href="/assets/uzairaistudio.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css">
   <style>
     *, *::before, *::after {
@@ -24,12 +24,12 @@
     }
 
     body.verify-body {
-      background: radial-gradient(ellipse at 50% 0%, rgba(29, 78, 216, 0.08) 0%, #F1F5F9 70%, #E2E8F0 100%);
+      background: radial-gradient(ellipse 68% 45% at 50% 0%, rgba(37, 99, 235, 0.09) 0%, #F8FAFC 65%, #F1F5F9 100%);
       color: #0F172A;
-      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-family: 'DM Sans', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       min-height: 100vh;
       margin: 0;
-      padding: 32px 14px 48px;
+      padding: 36px 16px 56px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -39,21 +39,30 @@
 
     .verify-container {
       width: 100%;
-      max-width: 680px;
+      max-width: 700px;
       margin: 0 auto;
       box-sizing: border-box;
     }
 
     .credential-card {
       background: #FFFFFF;
-      border: 1.5px solid #E2E8F0;
-      border-radius: 20px;
-      padding: 32px 24px;
-      box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.12);
+      border: 1px solid #E2E8F0;
+      border-radius: 22px;
+      padding: 34px 28px;
+      box-shadow: 0 18px 42px -12px rgba(15, 23, 42, 0.10), 0 1px 3px rgba(15, 23, 42, 0.04);
       position: relative;
       overflow: hidden;
       width: 100%;
       box-sizing: border-box;
+    }
+    .credential-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #1D4ED8 0%, #3B82F6 55%, #10B981 100%);
     }
 
     .card-top-seal {
@@ -277,12 +286,23 @@
 
     /* Lookup Box */
     .lookup-box {
+      position: relative;
       background: #FFFFFF;
       border: 1px solid #E2E8F0;
-      border-radius: 20px;
-      padding: 36px 24px;
+      border-radius: 22px;
+      padding: 38px 28px;
       text-align: center;
-      box-shadow: 0 10px 30px rgba(15,23,42,0.06);
+      box-shadow: 0 14px 36px -10px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+    }
+    .lookup-box::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #1D4ED8 0%, #3B82F6 55%, #38BDF8 100%);
     }
 
     /* Responsive Adjustments for Mobile & Tablet */
@@ -495,7 +515,7 @@
 
     <!-- State 2: Lookup Box (when no ID is in query, or ID not found) -->
     <div class="lookup-box" id="lookupBox" style="display:none;">
-      <img src="/assets/uzairaistudio.png" alt="Uzair AI Studio Logo" style="width:52px; height:52px; border-radius:12px; margin-bottom:12px;">
+      <img src="/assets/uzairaistudio.png" alt="Uzair AI Studio Logo" style="width:56px; height:56px; border-radius:14px; margin:0 auto 14px; display:block; box-shadow:0 6px 16px rgba(15,23,42,0.1);">
       <h2 style="font-size:1.35rem; font-weight:800; margin-bottom:6px;">Internship Verification Portal</h2>
       <p style="font-size:0.875rem; color:#64748B; margin-bottom:24px; line-height:1.5;">
         Scan your QR code or enter your Registration Reference ID (e.g. <code>UZ-INT-MVZMX46F</code>) below to verify your internship credentials in real time.

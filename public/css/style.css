@@ -7,7 +7,7 @@
    - Precision responsive layout for Mobile, Tablet, & Desktop
    ============================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap');
 
 :root {
   /* Crisp Modern Executive Tech Palette */
@@ -15,16 +15,16 @@
   --bg-surface: #FFFFFF;
   --bg-surface-subtle: #F1F5F9;
   
-  --primary: #0F172A;        /* Premium Luxury Pure Black / Obsidian */
-  --primary-hover: #000000;  /* Ultra Jet Black on Hover */
-  --primary-light: #F1F5F9;  /* Soft High-Contrast Light Surface */
+  --primary: #1D4ED8;        /* Focused Royal Blue Primary Accent */
+  --primary-hover: #1E40AF;  /* Deep Royal Blue on Hover */
+  --primary-light: #EFF6FF;  /* Soft Royal Blue Light Surface */
   
-  --secondary: #1E293B;      /* Deep Slate Charcoal */
-  --secondary-hover: #0F172A;
+  --secondary: #334155;      /* Cool Slate Charcoal */
+  --secondary-hover: #1E293B;
   --secondary-light: #F8FAFC;
   
-  --accent-cyan: #334155;    /* Modern Sleek Titanium */
-  --accent-cyan-light: #F1F5F9;
+  --accent-cyan: #0284C7;    /* Crisp Sky Blue */
+  --accent-cyan-light: #F0F9FF;
   
   --accent-mint: #059669;    /* Emerald Jade */
   --accent-mint-light: #ECFDF5;
@@ -36,18 +36,18 @@
   
   --border-light: #E2E8F0;
   --border-subtle: #F1F5F9;
-  --border-focus: rgba(15, 23, 42, 0.35);
+  --border-focus: rgba(29, 78, 216, 0.30);
   
   /* Gradients */
-  --grad-primary: linear-gradient(135deg, #000000 0%, #0F172A 50%, #1E293B 100%);
-  --grad-hero-bg: radial-gradient(circle at 50% 0%, rgba(15, 23, 42, 0.06) 0%, rgba(30, 41, 59, 0.03) 40%, rgba(248, 250, 252, 0) 70%);
+  --grad-primary: linear-gradient(180deg, #2563EB 0%, #1D4ED8 100%);
+  --grad-hero-bg: radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.08) 0%, rgba(2, 132, 199, 0.04) 40%, rgba(248, 250, 252, 0) 70%);
 
   /* Shadows */
   --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
   --shadow-md: 0 4px 14px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
-  --shadow-lg: 0 16px 36px -8px rgba(15, 23, 42, 0.16), 0 4px 10px -2px rgba(15, 23, 42, 0.03);
-  --shadow-xl: 0 24px 48px -12px rgba(15, 23, 42, 0.22), 0 8px 16px -4px rgba(15, 23, 42, 0.04);
-  --shadow-glow: 0 8px 24px -2px rgba(15, 23, 42, 0.45);
+  --shadow-lg: 0 16px 36px -8px rgba(15, 23, 42, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.03);
+  --shadow-xl: 0 24px 48px -12px rgba(15, 23, 42, 0.16), 0 8px 16px -4px rgba(15, 23, 42, 0.04);
+  --shadow-glow: 0 8px 22px -4px rgba(29, 78, 216, 0.35);
 
   /* Geometry */
   --radius-sm: 8px;
@@ -57,12 +57,13 @@
   --radius-full: 9999px;
 
   /* Typography */
-  --font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-family: 'DM Sans', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 
   /* Transitions */
-  --transition-fast: 0.18s cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-normal: 0.26s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-fast: 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-normal: 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Reset & Zero Overflow */
@@ -93,6 +94,20 @@ body {
   position: relative;
   word-break: normal;
   overflow-wrap: break-word;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #2563EB;
+  outline-offset: 2px;
 }
 
 /* Background Atmosphere */
@@ -249,16 +264,17 @@ img, svg, video, canvas, audio, iframe {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #090D16 0%, #0F172A 50%, #1E293B 100%);
+  background: linear-gradient(180deg, #2563EB 0%, #1D4ED8 100%);
   color: #FFFFFF;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 4px 14px -1px rgba(15, 23, 42, 0.45);
+  border: 1px solid #1D4ED8;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 16px -4px rgba(29, 78, 216, 0.38);
 }
 
 .btn-primary:hover {
-  background: linear-gradient(135deg, #000000 0%, #090D16 50%, #0F172A 100%);
-  transform: translateY(-2px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 8px 24px -2px rgba(0, 0, 0, 0.65);
+  background: linear-gradient(180deg, #1D4ED8 0%, #1E40AF 100%);
+  border-color: #1E40AF;
+  transform: translateY(-1.5px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 10px 22px -4px rgba(29, 78, 216, 0.46);
   color: #FFFFFF;
 }
 
@@ -266,15 +282,15 @@ img, svg, video, canvas, audio, iframe {
   background: #FFFFFF;
   color: var(--text-primary);
   border: 1px solid #CBD5E1;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
 }
 
 .btn-secondary:hover {
-  background: #F8FAFC;
-  border-color: #0F172A;
-  color: #0F172A;
-  transform: translateY(-2px);
-  box-shadow: 0 6px 18px -2px rgba(15, 23, 42, 0.2);
+  background: #EFF6FF;
+  border-color: #BFDBFE;
+  color: #1D4ED8;
+  transform: translateY(-1.5px);
+  box-shadow: 0 4px 14px -2px rgba(29, 78, 216, 0.14);
 }
 
 .btn-whatsapp {
@@ -286,7 +302,7 @@ img, svg, video, canvas, audio, iframe {
 
 .btn-whatsapp:hover {
   background: linear-gradient(135deg, #047857 0%, #059669 60%, #10B981 100%);
-  transform: translateY(-2px);
+  transform: translateY(-1.5px);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 8px 22px -2px rgba(16, 185, 129, 0.52);
   color: #FFFFFF;
 }
@@ -294,16 +310,16 @@ img, svg, video, canvas, audio, iframe {
 .btn-outline {
   background: #FFFFFF;
   color: #334155;
-  border: 1.5px solid #CBD5E1;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  border: 1px solid #CBD5E1;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 .btn-outline:hover {
-  background: #F8FAFC;
-  border-color: #0F172A;
-  color: #0F172A;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+  background: #EFF6FF;
+  border-color: #BFDBFE;
+  color: #1D4ED8;
+  transform: translateY(-1.5px);
+  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.12);
 }
 
 .btn-sm {

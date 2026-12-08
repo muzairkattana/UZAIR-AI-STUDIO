@@ -32,14 +32,17 @@ function updateOfflineStatusBadge(isOnline, recordCount = 0) {
     badge.style.background = '#ECFDF5';
     badge.style.color = '#065F46';
     badge.style.borderColor = 'rgba(16, 185, 129, 0.3)';
-    badgeText.textContent = '🟢 Cloud Connected';
+    badge.title = 'Cloud Connected';
+    badgeText.textContent = 'Cloud Connected';
   } else {
     badge.style.background = '#FEF3C7';
     badge.style.color = '#92400E';
     badge.style.borderColor = '#FCD34D';
-    badgeText.textContent = recordCount > 0 
-      ? `⚡ Offline (${recordCount} Local Records)`
-      : '⚡ Offline Mode (Local DB)';
+    const offlineText = recordCount > 0
+      ? `Offline (${recordCount} Local)`
+      : 'Offline Mode';
+    badge.title = offlineText;
+    badgeText.textContent = offlineText;
   }
 }
 
@@ -401,8 +404,7 @@ function initAdminNavigation() {
     }
 
     // Close mobile drawer and backdrop if open
-    if (sidebar) sidebar.classList.remove('open');
-    if (backdrop) backdrop.classList.remove('active');
+    closeSidebarDrawer();
 
     // Trigger section-specific initializers
     if (targetSection === 'analyticsSection') renderAnalyticsCharts();
@@ -428,21 +430,26 @@ function initAdminNavigation() {
   });
 
   // Drawer Toggle Helpers
+  const sidebarCloseBtn = document.getElementById('sidebarCloseBtn');
+
   function toggleSidebarDrawer() {
     if (!sidebar) return;
     const isOpen = sidebar.classList.toggle('open');
     if (backdrop) backdrop.classList.toggle('active', isOpen);
+    if (mobileToggle) mobileToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     document.body.style.overflow = isOpen ? 'hidden' : '';
   }
 
   function closeSidebarDrawer() {
     if (sidebar) sidebar.classList.remove('open');
     if (backdrop) backdrop.classList.remove('active');
+    if (mobileToggle) mobileToggle.setAttribute('aria-expanded', 'false');
     document.body.style.overflow = '';
   }
 
   if (mobileToggle) mobileToggle.addEventListener('click', toggleSidebarDrawer);
   if (mobMenuDrawerBtn) mobMenuDrawerBtn.addEventListener('click', toggleSidebarDrawer);
+  if (sidebarCloseBtn) sidebarCloseBtn.addEventListener('click', closeSidebarDrawer);
   if (backdrop) backdrop.addEventListener('click', closeSidebarDrawer);
 
   document.addEventListener('keydown', (e) => {

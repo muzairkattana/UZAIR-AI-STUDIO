@@ -4,7 +4,10 @@ const path = require('path');
 const fs = require('fs');
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const RAW_PORT = process.env.PORT;
+const PORT = (process.env.NODE_ENV === 'development' && String(RAW_PORT) === '8080')
+  ? 3000
+  : (RAW_PORT || 3000);
 
 // ============================================================
 // FIREBASE ADMIN SDK & IDENTITY TOOLKIT CONFIGURATION
