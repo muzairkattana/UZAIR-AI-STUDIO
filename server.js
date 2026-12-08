@@ -30,7 +30,28 @@ let firebaseAdminStatus = {
   message: "Firebase REST Auth mode active (API Key configured)"
 };
 
-// Search for serviceAccountKey.json in workspace
+// Initialize Firebase Admin from inline JSON env var (ideal for Vercel) or local serviceAccountKey.json
+if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+  try {
+    const admin = require('firebase-admin');
+    const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
+    admin.initializeApp({
+      credential: admin.credential.cert(serviceAccount)
+    });
+    firebaseAdmin = admin;
+    firebaseAdminStatus = {
+      initialized: true,
+      serviceAccountFound: true,
+      serviceAccountPath: 'env:FIREBASE_SERVICE_ACCOUNT_JSON',
+      message: "Firebase Admin initialized with FIREBASE_SERVICE_ACCOUNT_JSON"
+    };
+    console.log('[Firebase Admin] Successfully initialized from FIREBASE_SERVICE_ACCOUNT_JSON.');
+  } catch (err) {
+    console.warn('[Firebase Admin] Failed to parse FIREBASE_SERVICE_ACCOUNT_JSON:', err.message);
+  }
+}
+
+// Search for serviceAccountKey.json in workspace if not yet initialized
 const potentialServiceAccountPaths = [
   process.env.FIREBASE_SERVICE_ACCOUNT_KEY,
   path.join(__dirname, 'serviceAccountKey.json'),
@@ -38,31 +59,33 @@ const potentialServiceAccountPaths = [
   path.join(__dirname, 'firebase-service-account.json')
 ].filter(Boolean);
 
-for (const saPath of potentialServiceAccountPaths) {
-  if (fs.existsSync(saPath)) {
-    try {
-      const admin = require('firebase-admin');
-      const serviceAccount = require(saPath);
-      admin.initializeApp({
-        credential: admin.credential.cert(serviceAccount)
-      });
-      firebaseAdmin = admin;
-      firebaseAdminStatus = {
-        initialized: true,
-        serviceAccountFound: true,
-        serviceAccountPath: saPath,
-        message: "Firebase Admin initialized with serviceAccountKey.json"
-      };
-      console.log(`[Firebase Admin] Successfully initialized with: ${saPath}`);
-      break;
-    } catch (err) {
-      console.warn(`[Firebase Admin] Could not initialize from ${saPath}:`, err.message);
-      firebaseAdminStatus = {
-        initialized: false,
-        serviceAccountFound: true,
-        error: err.message,
-        message: `Service account key found but failed to initialize: ${err.message}`
-      };
+if (!firebaseAdmin) {
+  for (const saPath of potentialServiceAccountPaths) {
+    if (fs.existsSync(saPath)) {
+      try {
+        const admin = require('firebase-admin');
+        const serviceAccount = require(saPath);
+        admin.initializeApp({
+          credential: admin.credential.cert(serviceAccount)
+        });
+        firebaseAdmin = admin;
+        firebaseAdminStatus = {
+          initialized: true,
+          serviceAccountFound: true,
+          serviceAccountPath: saPath,
+          message: "Firebase Admin initialized with serviceAccountKey.json"
+        };
+        console.log(`[Firebase Admin] Successfully initialized with: ${saPath}`);
+        break;
+      } catch (err) {
+        console.warn(`[Firebase Admin] Could not initialize from ${saPath}:`, err.message);
+        firebaseAdminStatus = {
+          initialized: false,
+          serviceAccountFound: true,
+          error: err.message,
+          message: `Service account key found but failed to initialize: ${err.message}`
+        };
+      }
     }
   }
 }
@@ -120,6 +143,10 @@ const {
   createRemoteKvAdapter,
   createFirestoreAdapter
 } = require('./lib/storage-engine');
+const {
+  findInternIndexById,
+  applyAdminInternUpdate
+} = require('./lib/intern-utils');
 
 const RUNTIME_FALLBACK_DIR = path.join(os.tmpdir(), 'uzair-ai-studio-data');
 const remoteSettingsAdapter = createRemoteKvAdapter(process.env) || createFirestoreAdapter(firebaseAdmin);
@@ -129,7 +156,8 @@ const settingsStore = createSettingsStore({
   remoteAdapter: remoteSettingsAdapter
 });
 const jsonFileStore = createJsonFileStore({
-  fallbackDir: RUNTIME_FALLBACK_DIR
+  fallbackDir: RUNTIME_FALLBACK_DIR,
+  remoteAdapter: remoteSettingsAdapter
 });
 
 function setNoStoreHeaders(res) {
@@ -270,7 +298,7 @@ function sanitizeInternForClient(found) {
   };
 }
 
-function requireInternAuth(req, res, next) {
+async function requireInternAuth(req, res, next) {
   const authHeader = req.headers['authorization'] || '';
   let token = null;
   if (authHeader.startsWith('Bearer ')) {
@@ -287,12 +315,9 @@ function requireInternAuth(req, res, next) {
 
   let session = activeInternSessions.get(token);
   if (!session || !session.internId) {
-    // Graceful recovery from structured valid token (UAIS-INT-SES-<id>-...)
+    // Graceful recovery from structured valid token (UAIS-INT-SES-<id>-<timestamp>-<hex>)
     if (token.startsWith('UAIS-INT-SES-')) {
-      const parts = token.split('-');
-      // format: UAIS-INT-SES-<candidateId>-<timestamp>-<randomHex>
-      // e.g. UAIS-INT-SES-UZ-INT-12345-... or UAIS-INT-SES-UAIS-INT-...
-      const match = token.match(/^UAIS-INT-SES-(.+)-d+-[0-9a-fA-F]+$/);
+      const match = token.match(/^UAIS-INT-SES-(.+)-\d+-[0-9a-fA-F]+$/);
       if (match && match[1]) {
         session = { internId: match[1], createdAt: Date.now() };
         activeInternSessions.set(token, session);
@@ -305,8 +330,9 @@ function requireInternAuth(req, res, next) {
     return res.status(401).json({ success: false, message: 'Session expired or invalid. Please sign in again.' });
   }
 
-  const internships = readJsonFile(INTERNSHIPS_FILE);
-  const intern = internships.find(a => a.id && a.id.toUpperCase() === session.internId.toUpperCase());
+  const internships = await readJsonFileAsync(INTERNSHIPS_FILE);
+  const idx = findInternIndexById(internships, session.internId);
+  const intern = idx !== -1 ? internships[idx] : null;
   if (!intern) {
     return res.status(404).json({ success: false, message: 'Intern profile not found.' });
   }
@@ -328,6 +354,14 @@ function readJsonFile(filePath) {
 
 function writeJsonFile(filePath, data) {
   return jsonFileStore.writeArray(filePath, data);
+}
+
+async function readJsonFileAsync(filePath) {
+  return jsonFileStore.readArrayAsync(filePath);
+}
+
+async function writeJsonFileAsync(filePath, data) {
+  return jsonFileStore.writeArrayAsync(filePath, data);
 }
 
 function readNotifications() {
@@ -490,7 +524,7 @@ app.post('/api/internship/apply', async (req, res) => {
   const normalizedEmail = email.trim().toLowerCase();
   const digitsOnlyPhone = whatsapp.replace(/[^\d]/g, '');
 
-  const internships = readJsonFile(INTERNSHIPS_FILE);
+  const internships = await readJsonFileAsync(INTERNSHIPS_FILE);
 
   // Check for duplicate submission
   const existing = internships.find(app => {
@@ -561,7 +595,8 @@ app.post('/api/internship/apply', async (req, res) => {
       submissions: {}
     },
     notes: 'Standard applicant registration via website.',
-    createdAt: now.toISOString()
+    createdAt: now.toISOString(),
+    updatedAt: now.toISOString()
   };
 
   const assignedPassword = (req.body.password || '').trim() || newInternship.id;
@@ -569,11 +604,21 @@ app.post('/api/internship/apply', async (req, res) => {
   newInternship.passwordHash = hashPassword(assignedPassword);
 
   internships.unshift(newInternship);
-  writeJsonFile(INTERNSHIPS_FILE, internships);
+  await writeJsonFileAsync(INTERNSHIPS_FILE, internships);
+
+  try {
+    pushServerNotification({
+      role: 'admin',
+      title: '🎓 New Internship Application',
+      body: `${formattedName} (${domain}) applied from ${city.trim()}. Ref: ${newInternship.id}`,
+      url: '/admin',
+      tag: 'intern_application'
+    });
+  } catch (e) {}
 
   return res.json({
     success: true,
-    message: `Congratulations ${formattedName}! Your registration for the 2-Month Internship & Training Program (${domain}) has been successfully submitted. Your official Internship Offer Letter will be released within a few days.`,
+    message: `Congratulations ${formattedName}! Your registration for the ${requestedDuration} Internship & Training Program (${domain}) has been successfully submitted. Your official Internship Offer Letter will be released within a few days.`,
     referenceId: newInternship.id,
     offerLetterUrl: `/offer-letter.html?id=${newInternship.id}`,
     verifyUrl: `/verify.html?id=${newInternship.id}`,
@@ -625,7 +670,7 @@ app.post('/api/intern-portal/register', async (req, res) => {
   }
 
   const normalizedEmail = email.trim().toLowerCase();
-  const internships = readJsonFile(INTERNSHIPS_FILE);
+  const internships = await readJsonFileAsync(INTERNSHIPS_FILE);
   const existing = internships.find(a => a.email && a.email.toLowerCase() === normalizedEmail);
 
   if (existing) {
@@ -690,14 +735,26 @@ app.post('/api/intern-portal/register', async (req, res) => {
       submissions: {}
     },
     notes: 'Direct registration via Intern Portal.',
-    createdAt: now.toISOString()
+    createdAt: now.toISOString(),
+    updatedAt: now.toISOString()
   };
 
   internships.unshift(newIntern);
-  writeJsonFile(INTERNSHIPS_FILE, internships);
+  await writeJsonFileAsync(INTERNSHIPS_FILE, internships);
 
   const token = generateInternToken(newIntern.id);
   activeInternSessions.set(token, { internId: newIntern.id, createdAt: Date.now() });
+  savePersistedSessions();
+
+  try {
+    pushServerNotification({
+      role: 'admin',
+      title: '🎓 New Intern Portal Registration',
+      body: `${formattedName} registered on the Intern Portal (${domain}). Ref: ${newIntern.id}`,
+      url: '/admin',
+      tag: 'intern_registration'
+    });
+  } catch (e) {}
 
   return res.json({
     success: true,
@@ -708,7 +765,8 @@ app.post('/api/intern-portal/register', async (req, res) => {
 });
 
 // API: Intern Portal - Login
-app.post('/api/intern-portal/login', (req, res) => {
+app.post('/api/intern-portal/login', async (req, res) => {
+  setNoStoreHeaders(res);
   const { emailOrId, password } = req.body;
   if (!emailOrId || !password) {
     return res.status(400).json({
@@ -719,7 +777,7 @@ app.post('/api/intern-portal/login', (req, res) => {
 
   const query = emailOrId.trim().toLowerCase();
   const rawPw = password.trim();
-  const internships = readJsonFile(INTERNSHIPS_FILE);
+  const internships = await readJsonFileAsync(INTERNSHIPS_FILE);
 
   const found = internships.find(a => 
     (a.email && a.email.toLowerCase() === query) ||
@@ -815,10 +873,11 @@ app.get('/api/intern-portal/me', requireInternAuth, (req, res) => {
 });
 
 // API: Intern Portal - Update Email & Password Settings
-app.post('/api/intern-portal/update-settings', requireInternAuth, (req, res) => {
+app.post('/api/intern-portal/update-settings', requireInternAuth, async (req, res) => {
+  setNoStoreHeaders(res);
   const { newEmail, currentPassword, newPassword } = req.body;
-  const internships = readJsonFile(INTERNSHIPS_FILE);
-  const index = internships.findIndex(a => a.id === req.intern.id);
+  const internships = await readJsonFileAsync(INTERNSHIPS_FILE);
+  const index = findInternIndexById(internships, req.intern.id);
 
   if (index === -1) {
     return res.status(404).json({ success: false, message: 'Intern profile not found.' });
@@ -866,7 +925,7 @@ app.post('/api/intern-portal/update-settings', requireInternAuth, (req, res) => 
 
   if (updated) {
     internships[index].updatedAt = new Date().toISOString();
-    writeJsonFile(INTERNSHIPS_FILE, internships);
+    await writeJsonFileAsync(INTERNSHIPS_FILE, internships);
   }
 
   return res.json({
@@ -877,14 +936,15 @@ app.post('/api/intern-portal/update-settings', requireInternAuth, (req, res) => 
 });
 
 // API: Intern Portal - Task Action & Sequential Week Progress
-app.post('/api/intern-portal/task-action', requireInternAuth, (req, res) => {
+app.post('/api/intern-portal/task-action', requireInternAuth, async (req, res) => {
+  setNoStoreHeaders(res);
   const { taskId, weekNumber, completed, submissionLink, submissionNotes } = req.body;
   if (!taskId || !weekNumber) {
     return res.status(400).json({ success: false, message: 'taskId and weekNumber are required.' });
   }
 
-  const internships = readJsonFile(INTERNSHIPS_FILE);
-  const index = internships.findIndex(a => a.id === req.intern.id);
+  const internships = await readJsonFileAsync(INTERNSHIPS_FILE);
+  const index = findInternIndexById(internships, req.intern.id);
   if (index === -1) {
     return res.status(404).json({ success: false, message: 'Intern profile not found.' });
   }
@@ -973,7 +1033,7 @@ app.post('/api/intern-portal/task-action', requireInternAuth, (req, res) => {
   }
 
   intern.updatedAt = new Date().toISOString();
-  writeJsonFile(INTERNSHIPS_FILE, internships);
+  await writeJsonFileAsync(INTERNSHIPS_FILE, internships);
 
   return res.json({
     success: true,
@@ -1016,13 +1076,14 @@ app.get('/api/intern-portal/curriculum', (req, res) => {
 });
 
 // API: Verify Internship Application Status & Public Digital Credential
-app.get('/api/internship/verify/:query', (req, res) => {
+app.get('/api/internship/verify/:query', async (req, res) => {
+  setNoStoreHeaders(res);
   const query = (req.params.query || '').trim().toLowerCase();
   if (!query) {
     return res.status(400).json({ success: false, message: 'Please provide an Application ID or Email.' });
   }
 
-  const internships = readJsonFile(INTERNSHIPS_FILE);
+  const internships = await readJsonFileAsync(INTERNSHIPS_FILE);
   const found = internships.find(app => 
     (app.id && app.id.toLowerCase() === query) || 
     (app.email && app.email.toLowerCase() === query)
@@ -1254,9 +1315,10 @@ app.post('/api/internship/scan-qr-image', (req, res) => {
 });
 
 // API: Get Formatted Offer Letter Data
-app.get('/api/internship/offer-letter/:id', (req, res) => {
+app.get('/api/internship/offer-letter/:id', async (req, res) => {
+  setNoStoreHeaders(res);
   const id = (req.params.id || '').trim().toUpperCase();
-  const internships = readJsonFile(INTERNSHIPS_FILE);
+  const internships = await readJsonFileAsync(INTERNSHIPS_FILE);
   const found = internships.find(app => app.id && app.id.toUpperCase() === id);
 
   if (!found) {
@@ -1266,7 +1328,7 @@ app.get('/api/internship/offer-letter/:id', (req, res) => {
     });
   }
 
-  const settings = readSettings();
+  const settings = await readSettingsAsync();
   const now = new Date();
   const start = new Date(found.startDate || found.createdAt);
   const end = new Date(found.completionDate || (start.getTime() + 60 * 24 * 60 * 60 * 1000));
@@ -1277,10 +1339,14 @@ app.get('/api/internship/offer-letter/:id', (req, res) => {
   };
 
   const domainRoles = {
+    'Mobile App Development': 'Mobile App Developer',
     'Web Development': 'Web Developer',
     'Data Science': 'Data Scientist',
     'Generative AI': 'Generative AI Engineer',
     'Python Development': 'Python Developer',
+    'Cloud DevOps': 'Cloud DevOps Engineer',
+    'Cyber Security': 'Cyber Security Analyst',
+    'UI/UX Design': 'UI/UX Product Designer',
     'Front-End Development': 'Front-End Developer'
   };
 
@@ -1476,8 +1542,9 @@ async function requireAdminAuth(req, res, next) {
 
 // API: Get Formatted Letter of Recommendation Data
 app.get('/api/internship/recommendation-letter/:id', async (req, res) => {
+  setNoStoreHeaders(res);
   const id = (req.params.id || '').trim().toUpperCase();
-  const internships = readJsonFile(INTERNSHIPS_FILE);
+  const internships = await readJsonFileAsync(INTERNSHIPS_FILE);
   const found = internships.find(app => app.id && app.id.toUpperCase() === id);
 
   if (!found) {
@@ -1487,7 +1554,7 @@ app.get('/api/internship/recommendation-letter/:id', async (req, res) => {
     });
   }
 
-  const settings = readSettings();
+  const settings = await readSettingsAsync();
   const start = new Date(found.startDate || found.createdAt);
   const end = new Date(found.completionDate || (start.getTime() + 60 * 24 * 60 * 60 * 1000));
   const now = new Date();
@@ -1528,10 +1595,14 @@ app.get('/api/internship/recommendation-letter/:id', async (req, res) => {
   };
 
   const domainPrograms = {
+    'Mobile App Development': 'Mobile App Development Internship & Training Program',
     'Web Development': 'Web Development Internship & Training Program',
     'Data Science': 'Data Science & Machine Learning Internship Program',
     'Generative AI': 'Generative AI & LLM Systems Internship Program',
     'Python Development': 'Python Engineering & Automation Internship Program',
+    'Cloud DevOps': 'Cloud & DevOps Engineering Internship Program',
+    'Cyber Security': 'Cyber Security & Defense Internship Program',
+    'UI/UX Design': 'UI/UX Product Design Internship Program',
     'Front-End Development': 'Front-End Modern Web Engineering Internship Program'
   };
 
@@ -1580,8 +1651,9 @@ app.get('/api/internship/recommendation-letter/:id', async (req, res) => {
 
 // API: Get Official Internship Completion Certificate Data (Strictly protected for completed candidates or admins)
 app.get('/api/internship/certificate/:id', async (req, res) => {
+  setNoStoreHeaders(res);
   const id = (req.params.id || '').trim().toUpperCase();
-  const internships = readJsonFile(INTERNSHIPS_FILE);
+  const internships = await readJsonFileAsync(INTERNSHIPS_FILE);
   const found = internships.find(app => app.id && app.id.toUpperCase() === id);
 
   if (!found) {
@@ -1591,7 +1663,7 @@ app.get('/api/internship/certificate/:id', async (req, res) => {
     });
   }
 
-  const settings = readSettings();
+  const settings = await readSettingsAsync();
   const start = new Date(found.startDate || found.createdAt);
   const end = new Date(found.completionDate || (start.getTime() + 60 * 24 * 60 * 60 * 1000));
   const now = new Date();
@@ -1675,8 +1747,9 @@ app.get('/api/internship/certificate/:id', async (req, res) => {
 
 // API: Get Official Experience Letter Data (Strictly protected for completed candidates or admins)
 app.get('/api/internship/experience-letter/:id', async (req, res) => {
+  setNoStoreHeaders(res);
   const id = (req.params.id || '').trim().toUpperCase();
-  const internships = readJsonFile(INTERNSHIPS_FILE);
+  const internships = await readJsonFileAsync(INTERNSHIPS_FILE);
   const found = internships.find(app => app.id && app.id.toUpperCase() === id);
 
   // If not found in internships, support default employee record
@@ -1707,7 +1780,7 @@ app.get('/api/internship/experience-letter/:id', async (req, res) => {
     });
   }
 
-  const settings = readSettings();
+  const settings = await readSettingsAsync();
   const start = new Date(found.startDate || found.createdAt);
   const end = new Date(found.completionDate || (start.getTime() + 60 * 24 * 60 * 60 * 1000));
   const now = new Date();
@@ -1758,10 +1831,14 @@ app.get('/api/internship/experience-letter/:id', async (req, res) => {
   };
 
   const domainRoles = {
+    'Mobile App Development': 'Mobile App Developer',
     'Web Development': 'Web Developer',
     'Data Science': 'Data Scientist',
     'Generative AI': 'Generative AI Engineer',
     'Python Development': 'Python Developer',
+    'Cloud DevOps': 'Cloud DevOps Engineer',
+    'Cyber Security': 'Cyber Security Analyst',
+    'UI/UX Design': 'UI/UX Product Designer',
     'Front-End Development': 'Front-End Developer'
   };
 
@@ -1920,8 +1997,9 @@ app.get('/api/admin/verify-session', requireAdminAuth, (req, res) => {
 });
 
 // Admin: Get all interns
-app.get('/api/admin/interns', requireAdminAuth, (req, res) => {
-  const internships = readJsonFile(INTERNSHIPS_FILE);
+app.get('/api/admin/interns', requireAdminAuth, async (req, res) => {
+  setNoStoreHeaders(res);
+  const internships = await readJsonFileAsync(INTERNSHIPS_FILE);
   res.json({
     success: true,
     total: internships.length,
@@ -1929,49 +2007,64 @@ app.get('/api/admin/interns', requireAdminAuth, (req, res) => {
   });
 });
 
-// Admin: Update intern details / status
-app.put('/api/admin/interns/:id', requireAdminAuth, (req, res) => {
-  const id = req.params.id;
-  const updates = req.body;
-  const internships = readJsonFile(INTERNSHIPS_FILE);
-  const index = internships.findIndex(i => i.id === id);
+// Admin: Update intern details / status (Full apply-form + admin field access & serverless reconciliation)
+app.put('/api/admin/interns/:id', requireAdminAuth, async (req, res) => {
+  setNoStoreHeaders(res);
+  const id = decodeURIComponent(req.params.id || '').trim();
+  const updates = req.body || {};
+  const internships = await readJsonFileAsync(INTERNSHIPS_FILE);
+  const index = findInternIndexById(internships, id);
+  const existingIntern = index !== -1 ? internships[index] : null;
+
+  const result = applyAdminInternUpdate(existingIntern, updates, {
+    id,
+    allInterns: internships,
+    hashPassword,
+    nowIso: new Date().toISOString()
+  });
+
+  if (!result.ok) {
+    return res.status(result.status || 400).json({
+      success: false,
+      message: result.message || 'Unable to update intern record.'
+    });
+  }
+
+  if (index !== -1) {
+    internships[index] = result.record;
+  } else {
+    internships.unshift(result.record);
+  }
+
+  const saved = await writeJsonFileAsync(INTERNSHIPS_FILE, internships);
+  if (!saved) {
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to save intern record to storage. Please retry.'
+    });
+  }
+
+  return res.json({
+    success: true,
+    reconciled: Boolean(result.wasCreatedFromFallback),
+    message: `Intern ${result.record.fullName} updated successfully.`,
+    data: result.record
+  });
+});
+
+// Admin: Delete intern
+app.delete('/api/admin/interns/:id', requireAdminAuth, async (req, res) => {
+  setNoStoreHeaders(res);
+  const id = decodeURIComponent(req.params.id || '').trim();
+  const internships = await readJsonFileAsync(INTERNSHIPS_FILE);
+  const index = findInternIndexById(internships, id);
 
   if (index === -1) {
     return res.status(404).json({ success: false, message: 'Intern not found.' });
   }
 
-  internships[index] = {
-    ...internships[index],
-    ...updates,
-    updatedAt: new Date().toISOString()
-  };
-
-  if (updates.password && updates.password.trim() !== '') {
-    internships[index].password = updates.password.trim();
-    internships[index].passwordHash = hashPassword(updates.password.trim());
-  }
-
-  writeJsonFile(INTERNSHIPS_FILE, internships);
-
-  res.json({
-    success: true,
-    message: `Intern ${internships[index].fullName} updated successfully.`,
-    data: internships[index]
-  });
-});
-
-// Admin: Delete intern
-app.delete('/api/admin/interns/:id', requireAdminAuth, (req, res) => {
-  const id = req.params.id;
-  let internships = readJsonFile(INTERNSHIPS_FILE);
-  const initialCount = internships.length;
-  internships = internships.filter(i => i.id !== id);
-
-  if (internships.length === initialCount) {
-    return res.status(404).json({ success: false, message: 'Intern not found.' });
-  }
-
-  writeJsonFile(INTERNSHIPS_FILE, internships);
+  internships.splice(index, 1);
+  await writeJsonFileAsync(INTERNSHIPS_FILE, internships);
 
   res.json({
     success: true,
@@ -2010,9 +2103,10 @@ app.post('/api/admin/settings', requireAdminAuth, async (req, res) => {
 });
 
 // Admin: Get Strategy Session Consultations & Planner Briefs
-app.get('/api/admin/consultations', requireAdminAuth, (req, res) => {
-  const submissions = readJsonFile(SUBMISSIONS_FILE);
-  const estimates = readJsonFile(ESTIMATES_FILE);
+app.get('/api/admin/consultations', requireAdminAuth, async (req, res) => {
+  setNoStoreHeaders(res);
+  const submissions = await readJsonFileAsync(SUBMISSIONS_FILE);
+  const estimates = await readJsonFileAsync(ESTIMATES_FILE);
   res.json({
     success: true,
     submissions,
@@ -2021,27 +2115,28 @@ app.get('/api/admin/consultations', requireAdminAuth, (req, res) => {
 });
 
 // Admin: Update consultation status or notes
-app.put('/api/admin/consultations/:id', requireAdminAuth, (req, res) => {
+app.put('/api/admin/consultations/:id', requireAdminAuth, async (req, res) => {
+  setNoStoreHeaders(res);
   const id = req.params.id;
   const { status, adminNotes } = req.body;
-  const submissions = readJsonFile(SUBMISSIONS_FILE);
+  const submissions = await readJsonFileAsync(SUBMISSIONS_FILE);
   const subIdx = submissions.findIndex(s => s.id === id);
 
   if (subIdx !== -1) {
     if (status) submissions[subIdx].status = status;
     if (adminNotes !== undefined) submissions[subIdx].adminNotes = adminNotes;
     submissions[subIdx].updatedAt = new Date().toISOString();
-    writeJsonFile(SUBMISSIONS_FILE, submissions);
+    await writeJsonFileAsync(SUBMISSIONS_FILE, submissions);
     return res.json({ success: true, message: 'Consultation updated successfully', data: submissions[subIdx] });
   }
 
-  const estimates = readJsonFile(ESTIMATES_FILE);
+  const estimates = await readJsonFileAsync(ESTIMATES_FILE);
   const estIdx = estimates.findIndex(e => e.id === id);
   if (estIdx !== -1) {
     if (status) estimates[estIdx].status = status;
     if (adminNotes !== undefined) estimates[estIdx].adminNotes = adminNotes;
     estimates[estIdx].updatedAt = new Date().toISOString();
-    writeJsonFile(ESTIMATES_FILE, estimates);
+    await writeJsonFileAsync(ESTIMATES_FILE, estimates);
     return res.json({ success: true, message: 'Architecture estimate updated successfully', data: estimates[estIdx] });
   }
 
@@ -2049,21 +2144,22 @@ app.put('/api/admin/consultations/:id', requireAdminAuth, (req, res) => {
 });
 
 // Admin: Delete consultation
-app.delete('/api/admin/consultations/:id', requireAdminAuth, (req, res) => {
+app.delete('/api/admin/consultations/:id', requireAdminAuth, async (req, res) => {
+  setNoStoreHeaders(res);
   const id = req.params.id;
-  let submissions = readJsonFile(SUBMISSIONS_FILE);
+  let submissions = await readJsonFileAsync(SUBMISSIONS_FILE);
   const prevSubLen = submissions.length;
   submissions = submissions.filter(s => s.id !== id);
   if (submissions.length !== prevSubLen) {
-    writeJsonFile(SUBMISSIONS_FILE, submissions);
+    await writeJsonFileAsync(SUBMISSIONS_FILE, submissions);
     return res.json({ success: true, message: 'Consultation removed' });
   }
 
-  let estimates = readJsonFile(ESTIMATES_FILE);
+  let estimates = await readJsonFileAsync(ESTIMATES_FILE);
   const prevEstLen = estimates.length;
   estimates = estimates.filter(e => e.id !== id);
   if (estimates.length !== prevEstLen) {
-    writeJsonFile(ESTIMATES_FILE, estimates);
+    await writeJsonFileAsync(ESTIMATES_FILE, estimates);
     return res.json({ success: true, message: 'Estimate removed' });
   }
 
@@ -2073,9 +2169,9 @@ app.delete('/api/admin/consultations/:id', requireAdminAuth, (req, res) => {
 // Admin: Get Studio & Portal Analytics Stats
 app.get('/api/admin/stats', requireAdminAuth, async (req, res) => {
   setNoStoreHeaders(res);
-  const internships = readJsonFile(INTERNSHIPS_FILE);
-  const submissions = readJsonFile(SUBMISSIONS_FILE);
-  const estimates = readJsonFile(ESTIMATES_FILE);
+  const internships = await readJsonFileAsync(INTERNSHIPS_FILE);
+  const submissions = await readJsonFileAsync(SUBMISSIONS_FILE);
+  const estimates = await readJsonFileAsync(ESTIMATES_FILE);
   const settings = await readSettingsAsync();
 
   const domainCounts = {};

@@ -1,5 +1,17 @@
 [
   {
+    "id": "NOTIF-MXEL5KCU-648",
+    "role": "admin",
+    "targetId": null,
+    "title": "🎓 New Internship Application",
+    "body": "Zainab Tariq (Cyber Security) applied from Mardan, Pakistan. Ref: UAIS-INT-MXEL5KCT",
+    "url": "/admin",
+    "tag": "intern_application",
+    "read": false,
+    "timestamp": 1796727485262,
+    "createdAt": "2026-12-08T10:58:05.262Z"
+  },
+  {
     "id": "NOTIF-MXDPZOJS-611",
     "role": "intern",
     "targetId": "UAIS-INT-MW7XAU6Y",

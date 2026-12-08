@@ -330,6 +330,9 @@
   window.addEventListener('pageshow', () => {
     checkPublicRegistrationStatus();
   });
+  window.addEventListener('focus', () => {
+    checkPublicRegistrationStatus();
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       checkPublicRegistrationStatus();

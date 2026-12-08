@@ -1221,16 +1221,132 @@
       position: relative;
       max-height: 90vh;
       overflow-y: auto;
+      border: 1px solid #E2E8F0;
+    }
+    .modal-shell.edit-modal-shell {
+      max-width: 760px;
+      padding: 26px 28px;
+    }
+    .edit-modal-section {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .edit-modal-section.credentials-section {
+      background: #F0FDF4;
+      border: 1px solid #BBF7D0;
+    }
+    .edit-modal-section-title {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #475569;
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .edit-modal-section.credentials-section .edit-modal-section-title {
+      color: #166534;
+    }
+    .edit-modal-section .form-group {
+      margin-bottom: 0;
+    }
+    .edit-modal-section .form-grid-2col + .form-grid-2col,
+    .edit-modal-section .form-grid-2col + .form-group {
+      margin-top: 12px;
+    }
+    .edit-modal-alert {
+      display: none;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+      line-height: 1.45;
+    }
+    .edit-modal-alert.error {
+      background: #FEF2F2;
+      color: #B91C1C;
+      border: 1px solid #FECACA;
+    }
+    .edit-modal-alert.success {
+      background: #ECFDF5;
+      color: #065F46;
+      border: 1px solid #A7F3D0;
+    }
+    .task-submissions-panel {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.8rem;
+      color: #334155;
+    }
+    .task-sub-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .task-sub-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #EFF6FF;
+      color: #1D4ED8;
+      border: 1px solid #BFDBFE;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .task-sub-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+    .task-sub-item {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .task-sub-item a {
+      color: #2563EB;
+      font-weight: 600;
+      text-decoration: underline;
+      word-break: break-all;
     }
     .modal-close {
       position: absolute;
       right: 18px;
       top: 18px;
-      background: transparent;
-      border: none;
+      background: #F1F5F9;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      width: 34px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       font-size: 1.25rem;
       cursor: pointer;
-      color: #64748B;
+      color: #475569;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .modal-close:hover {
+      background: #E2E8F0;
+      color: #0F172A;
     }
 
     /* ============================================================
@@ -2142,10 +2258,14 @@
             <div class="table-filters">
               <select id="domainFilterSelect" class="select-filter">
                 <option value="ALL">All Domains</option>
+                <option value="Mobile App Development">Mobile App Development</option>
                 <option value="Generative AI">Generative AI</option>
-                <option value="Data Science">Data Science</option>
                 <option value="Web Development">Web Development</option>
                 <option value="Python Development">Python Development</option>
+                <option value="Data Science">Data Science</option>
+                <option value="Cloud DevOps">Cloud DevOps</option>
+                <option value="Cyber Security">Cyber Security</option>
+                <option value="UI/UX Design">UI/UX Design</option>
                 <option value="Front-End Development">Front-End Development</option>
               </select>
 
@@ -2461,7 +2581,7 @@
                     <strong>Enable Public Internship Registration Form</strong>
                     <span id="settingRegStatusPill" style="display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-size:0.75rem; font-weight:700; background:#F1F5F9; color:#475569; border:1px solid #CBD5E1;">Loading status...</span>
                   </div>
-                  <p>When turned OFF and saved, public internship applications and new Intern Portal account registrations are locked immediately — existing interns can still log in.</p>
+                  <p>Changes save automatically when switched. When turned OFF, public internship applications and new Intern Portal registrations are locked immediately — existing interns can still sign in.</p>
                 </div>
                 <label class="toggle-switch">
                   <input type="checkbox" id="settingRegistrationActive">
@@ -2601,111 +2721,232 @@
     </nav>
   </div>
 
-  <!-- Edit Intern Modal -->
+  <!-- Edit Intern Modal (Full Apply-Form + Admin Field Access) -->
   <div class="admin-modal" id="editInternModal">
-    <div class="modal-shell">
-      <button type="button" class="modal-close" id="btnModalClose">&times;</button>
-      <h3 style="margin:0 0 4px; font-size:1.3rem;">Edit Intern Record</h3>
-      <p style="font-size:0.85rem; color:#64748B; margin:0 0 20px;">Registration ID: <span id="modalInternId" class="id-tag">-</span></p>
+    <div class="modal-shell edit-modal-shell">
+      <button type="button" class="modal-close" id="btnModalClose" aria-label="Close edit modal">&times;</button>
+      <h3 style="margin:0 0 4px; padding-right:44px; font-size:1.3rem; color:#0F172A;">Edit Complete Intern Profile</h3>
+      <p style="font-size:0.84rem; color:#64748B; margin:0 0 16px; padding-right:44px;">Registration ID: <span id="modalInternId" class="id-tag">-</span> &bull; Full administrative access to every application &amp; portal field</p>
+
+      <div id="editInternModalAlert" class="edit-modal-alert" role="alert" aria-live="polite"></div>
 
       <form id="editInternForm">
         <input type="hidden" id="editModalId">
 
-        <!-- Intern Portal Account & Credentials (Admin Overview) -->
-        <div class="form-grid-2col" style="margin-bottom:14px; background:#F0FDF4; border:1.5px solid #BBF7D0; border-radius:10px; padding:12px;">
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label" style="color:#166534; font-weight:700;">🔑 Portal Login Email</label>
-            <input type="email" id="editPortalEmail" class="form-input" placeholder="e.g. intern@gmail.com" required style="border-color:#86EFAC;">
+        <!-- 1. Intern Portal Account & Credentials -->
+        <div class="edit-modal-section credentials-section">
+          <div class="edit-modal-section-title">
+            <span>🔑 Intern Portal Account Credentials</span>
           </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label" style="color:#166534; font-weight:700;">🔐 Portal Password</label>
-            <div style="display:flex; gap:6px;">
-              <input type="text" id="editPortalPassword" class="form-input" placeholder="Portal password" required style="border-color:#86EFAC; font-family:'JetBrains Mono',monospace;">
-              <button type="button" class="btn btn-outline btn-sm" id="btnAdminResetPw" title="Reset password to candidate ID" style="white-space:nowrap; padding:0 10px; font-size:0.75rem; border-color:#16A34A; color:#15803D;">Reset to ID</button>
+          <div class="form-grid-2col">
+            <div class="form-group">
+              <label class="form-label" for="editPortalEmail" style="color:#166534; font-weight:700;">Portal Login Email *</label>
+              <input type="email" id="editPortalEmail" class="form-input" placeholder="e.g. intern@gmail.com" required style="border-color:#86EFAC; background:#FFFFFF;">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="editPortalPassword" style="color:#166534; font-weight:700;">Portal Password *</label>
+              <div style="display:flex; gap:6px;">
+                <input type="text" id="editPortalPassword" class="form-input" placeholder="Portal password" required style="border-color:#86EFAC; background:#FFFFFF; font-family:'JetBrains Mono',monospace;">
+                <button type="button" class="btn btn-outline btn-sm" id="btnAdminResetPw" title="Reset password to candidate ID" style="white-space:nowrap; flex-shrink:0; padding:0 12px; font-size:0.75rem; border-color:#16A34A; color:#15803D; background:#FFFFFF;">Reset to ID</button>
+              </div>
             </div>
           </div>
         </div>
 
-        <div class="form-grid-2col" style="margin-bottom:12px;">
-          <div class="form-group">
-            <label class="form-label">Full Name (Certificate Title)</label>
-            <input type="text" id="editFullName" class="form-input" required>
+        <!-- 2. Personal, Contact & Location Details (From Apply Form Step 1) -->
+        <div class="edit-modal-section">
+          <div class="edit-modal-section-title">
+            <span>👤 Personal, Contact &amp; Location Details</span>
           </div>
-          <div class="form-group">
-            <label class="form-label">Gender (Letter Pronouns: He/She)</label>
-            <select id="editGender" class="form-select">
-              <option value="Male">Male (He / His)</option>
-              <option value="Female">Female (She / Her)</option>
-            </select>
+          <div class="form-grid-2col">
+            <div class="form-group">
+              <label class="form-label" for="editFullName">Full Name (Certificate Title) *</label>
+              <input type="text" id="editFullName" class="form-input" required placeholder="e.g. Ali Ahmed Khan">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="editGender">Gender (Letter Pronouns)</label>
+              <select id="editGender" class="form-select">
+                <option value="Male">Male (He / His)</option>
+                <option value="Female">Female (She / Her)</option>
+                <option value="Prefer not to say">Prefer not to say</option>
+                <option value="Not Specified">Not Specified</option>
+              </select>
+            </div>
           </div>
-        </div>
-
-        <div class="form-grid-2col" style="margin-bottom:12px;">
-          <div class="form-group">
-            <label class="form-label">Domain</label>
-            <select id="editDomain" class="form-select">
-              <option value="Generative AI">Generative AI</option>
-              <option value="Data Science">Data Science</option>
-              <option value="Web Development">Web Development</option>
-              <option value="Python Development">Python Development</option>
-              <option value="Front-End Development">Front-End Development</option>
-            </select>
+          <div class="form-grid-2col">
+            <div class="form-group">
+              <label class="form-label" for="editWhatsapp">WhatsApp / Phone Number</label>
+              <input type="tel" id="editWhatsapp" class="form-input" placeholder="e.g. +92 300 0000000">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="editCity">Location (City &amp; Country)</label>
+              <input type="text" id="editCity" class="form-input" placeholder="e.g. Mardan, Pakistan">
+            </div>
           </div>
-          <div class="form-group">
-            <label class="form-label">Internship Status</label>
-            <select id="editStatus" class="form-select">
-              <option value="Application Received • Offer Letter Pending">⏳ Offer Letter Pending</option>
-              <option value="Offer Letter Released • Active Intern">📄 Offer Letter Released</option>
-              <option value="Active Intern • Milestone Review">🚀 Active Intern</option>
-              <option value="Internship Completed • Certificate Awarded">🎓 Completed & LOR Issued</option>
-              <option value="Application Rejected">❌ Rejected</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="form-grid-2col" style="margin-bottom:12px;">
-          <div class="form-group">
-            <label class="form-label">Program Start Date</label>
-            <input type="date" id="editStartDate" class="form-input">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Program Completion Date</label>
-            <input type="date" id="editCompletionDate" class="form-input">
+          <div class="form-grid-2col">
+            <div class="form-group">
+              <label class="form-label" for="editDob">Date of Birth</label>
+              <input type="date" id="editDob" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="editWhatsappJoined">Official WhatsApp Group Joined</label>
+              <select id="editWhatsappJoined" class="form-select">
+                <option value="Yes">Yes — Joined Official Group</option>
+                <option value="No">No — Pending Group Join</option>
+              </select>
+            </div>
           </div>
         </div>
 
-        <div class="form-grid-2col" style="margin-bottom:12px;">
-          <div class="form-group">
-            <label class="form-label">Offer Letter Issue Date (Text or Date)</label>
-            <input type="text" id="editIssueDate" class="form-input" placeholder="e.g. October 01, 2026">
+        <!-- 3. Academic Background (From Apply Form Step 2) -->
+        <div class="edit-modal-section">
+          <div class="edit-modal-section-title">
+            <span>🎓 Academic &amp; Educational Background</span>
           </div>
-          <div class="form-group">
-            <label class="form-label">Recommendation Letter Date</label>
-            <input type="text" id="editRecommendationDate" class="form-input" placeholder="e.g. September 30, 2026">
+          <div class="form-grid-2col">
+            <div class="form-group">
+              <label class="form-label" for="editQualification">Highest Qualification</label>
+              <select id="editQualification" class="form-select">
+                <option value="Matric">Matric (Secondary School)</option>
+                <option value="Intermediate">Intermediate (FSc / FA / ICS / A-Level)</option>
+                <option value="Bachelors">Bachelors (BS / Undergrad Degree)</option>
+                <option value="Masters">Masters (MS / MPhil / Postgraduate)</option>
+                <option value="Ph.D. / Doctorate">Ph.D. / Doctorate</option>
+                <option value="Any Other">Any Other (Diploma / Associate)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="editInstitute">University / College / Institute</label>
+              <input type="text" id="editInstitute" class="form-input" placeholder="e.g. AWKUM, NUST, FAST, UET">
+            </div>
+          </div>
+          <div class="form-group" style="margin-top:12px;">
+            <label class="form-label" for="editDegree">Degree Program / Major</label>
+            <input type="text" id="editDegree" list="editDegreeOptions" class="form-input" placeholder="e.g. BS Computer Science (BSCS)">
+            <datalist id="editDegreeOptions">
+              <option value="BS Computer Science (BSCS)"></option>
+              <option value="BS Artificial Intelligence (BSAI)"></option>
+              <option value="BS Software Engineering (BSSE)"></option>
+              <option value="BS Information Technology (BSIT)"></option>
+              <option value="BS Data Science (BSDS)"></option>
+              <option value="BS Cyber Security (BS Cyber Security)"></option>
+              <option value="BS Computer Engineering (BSCE)"></option>
+              <option value="MS Computer Science"></option>
+              <option value="MS Artificial Intelligence"></option>
+              <option value="MS Software Engineering"></option>
+              <option value="Any Other"></option>
+            </datalist>
           </div>
         </div>
 
-        <div class="form-grid-2col" style="margin-bottom:12px;">
-          <div class="form-group">
-            <label class="form-label">Duration</label>
-            <input type="text" id="editDuration" class="form-input" placeholder="e.g. 8 weeks">
+        <!-- 4. Program Track, Specialization, Status & Official Dates -->
+        <div class="edit-modal-section">
+          <div class="edit-modal-section-title">
+            <span>🚀 Program Track, Status &amp; Official Dates</span>
           </div>
-          <div class="form-group">
-            <label class="form-label">Batch Name</label>
-            <input type="text" id="editBatch" class="form-input" placeholder="e.g. 2026 AI Department Batch">
+          <div class="form-grid-2col">
+            <div class="form-group">
+              <label class="form-label" for="editDomain">Specialization Domain</label>
+              <select id="editDomain" class="form-select">
+                <option value="Mobile App Development">Mobile App Development</option>
+                <option value="Generative AI">Generative AI</option>
+                <option value="Web Development">Web Development</option>
+                <option value="Python Development">Python Development</option>
+                <option value="Data Science">Data Science</option>
+                <option value="Cloud DevOps">Cloud DevOps</option>
+                <option value="Cyber Security">Cyber Security</option>
+                <option value="UI/UX Design">UI/UX Design</option>
+                <option value="Front-End Development">Front-End Development</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="editStatus">Internship Status</label>
+              <select id="editStatus" class="form-select">
+                <option value="Application Received • Offer Letter Pending">⏳ Offer Letter Pending</option>
+                <option value="Offer Letter Released • Active Intern">📄 Offer Letter Released</option>
+                <option value="Active Intern • Milestone Review">🚀 Active Intern</option>
+                <option value="Internship Completed • Certificate Awarded">🎓 Completed &amp; LOR Issued</option>
+                <option value="Application Rejected">❌ Rejected</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid-2col">
+            <div class="form-group">
+              <label class="form-label" for="editTrackDuration">Program Track Tier</label>
+              <select id="editTrackDuration" class="form-select">
+                <option value="2 Months">2 Months (8-Week Core Sprint)</option>
+                <option value="6 Months">6 Months (24-Week Fellowship + Experience Letter)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="editProgram">Official Program Title</label>
+              <input type="text" id="editProgram" class="form-input" placeholder="e.g. Internship & Training Program - 2 Months">
+            </div>
+          </div>
+
+          <div class="form-grid-2col">
+            <div class="form-group">
+              <label class="form-label" for="editDuration">Duration Label</label>
+              <input type="text" id="editDuration" class="form-input" placeholder="e.g. 2 Months (60 Days / 8 Weeks)">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="editBatch">Batch Name</label>
+              <input type="text" id="editBatch" class="form-input" placeholder="e.g. 2026 AI Department Batch">
+            </div>
+          </div>
+
+          <div class="form-grid-2col">
+            <div class="form-group">
+              <label class="form-label" for="editMentor">Assigned Mentor / Supervisor</label>
+              <input type="text" id="editMentor" class="form-input" placeholder="Muhammad Uzair (Founder & Lead Architect)">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="editStipend">Track / Stipend Classification</label>
+              <input type="text" id="editStipend" class="form-input" placeholder="e.g. Academic Training & Production Track">
+            </div>
+          </div>
+
+          <div class="form-grid-2col">
+            <div class="form-group">
+              <label class="form-label" for="editStartDate">Program Start Date</label>
+              <input type="date" id="editStartDate" class="form-input">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="editCompletionDate">Program Completion Date</label>
+              <input type="date" id="editCompletionDate" class="form-input">
+            </div>
+          </div>
+
+          <div class="form-grid-2col">
+            <div class="form-group">
+              <label class="form-label" for="editIssueDate">Offer Letter Issue Date (Text or Date)</label>
+              <input type="text" id="editIssueDate" class="form-input" placeholder="e.g. October 01, 2026">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="editRecommendationDate">Recommendation Letter Date</label>
+              <input type="text" id="editRecommendationDate" class="form-input" placeholder="e.g. September 30, 2026">
+            </div>
           </div>
         </div>
 
-        <div class="form-group" style="margin-bottom:16px;">
-          <label class="form-label">Internal Supervisor / Admin Notes</label>
-          <textarea id="editNotes" class="form-textarea" rows="2" style="width:100%;"></textarea>
+        <!-- 5. Intern Submitted Tasks & Supervisor Notes -->
+        <div class="edit-modal-section">
+          <div class="edit-modal-section-title">
+            <span>📋 Task Submissions &amp; Admin Notes</span>
+          </div>
+          <div id="editTaskSubmissionsBox" class="task-submissions-panel" style="margin-bottom:12px;"></div>
+          <div class="form-group">
+            <label class="form-label" for="editNotes">Internal Supervisor / Admin Notes</label>
+            <textarea id="editNotes" class="form-textarea" rows="2" style="width:100%;" placeholder="Add internal evaluation notes, remarks, or follow-up details..."></textarea>
+          </div>
         </div>
 
         <!-- Quick Document Links inside Modal -->
-        <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:12px; margin-bottom:16px; display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap;">
+        <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px; padding:12px 14px; margin-bottom:16px; display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap;">
           <div>
-            <span style="font-size:0.8rem; font-weight:700; color:#475569; display:block;">Candidate Official Documents</span>
-            <small style="font-size:0.7rem; color:#2563EB; font-weight:600;">🖨️ Click to directly print document without leaving page</small>
+            <span style="font-size:0.8rem; font-weight:700; color:#334155; display:block;">Candidate Official Documents</span>
+            <small style="font-size:0.72rem; color:#2563EB; font-weight:600;">🖨️ Click to directly print document without leaving page</small>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <a id="modalCertLink" href="#" class="btn btn-primary btn-sm" style="background:linear-gradient(135deg, #F59E0B, #D97706); border:none; color:#FFFFFF;" title="Directly Print Official Certificate">🖨️ Cert</a>
@@ -2716,9 +2957,9 @@
           </div>
         </div>
 
-        <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
           <button type="button" class="btn btn-outline" id="btnCancelEdit">Cancel</button>
-          <button type="submit" class="btn btn-primary" id="btnSaveInternEdit">Save Changes</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveInternEdit">Save All Changes</button>
         </div>
       </form>
     </div>

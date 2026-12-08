@@ -1376,6 +1376,10 @@ function initInternshipModule() {
     syncPublicRegistrationStatus();
   });
 
+  window.addEventListener('focus', () => {
+    syncPublicRegistrationStatus();
+  });
+
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       syncPublicRegistrationStatus();

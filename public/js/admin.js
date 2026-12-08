@@ -115,6 +115,72 @@ document.addEventListener('DOMContentLoaded', () => {
 let allInternsData = [];
 let allConsultationsData = [];
 
+function escapeAdminHtml(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safeAdminHttpUrl(rawUrl) {
+  const s = String(rawUrl || '').trim();
+  if (!s) return null;
+  try {
+    const parsed = new URL(s);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.href;
+    }
+  } catch (e) {}
+  return null;
+}
+
+function setSelectValueWithFallback(selectEl, value, fallbackValue = '') {
+  if (!selectEl) return;
+  const target = (value !== undefined && value !== null && String(value).trim() !== '')
+    ? String(value).trim()
+    : fallbackValue;
+  if (!target) return;
+  const hasOption = Array.from(selectEl.options).some(opt => opt.value === target);
+  if (!hasOption) {
+    const opt = document.createElement('option');
+    opt.value = target;
+    opt.textContent = target;
+    selectEl.appendChild(opt);
+  }
+  selectEl.value = target;
+}
+
+function showEditModalAlert(message, type = 'error') {
+  const box = document.getElementById('editInternModalAlert');
+  if (!box) return;
+  if (!message) {
+    box.style.display = 'none';
+    box.textContent = '';
+    return;
+  }
+  box.className = `edit-modal-alert ${type}`;
+  box.textContent = message;
+  box.style.display = 'block';
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+window.copyAdminId = async function(id) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(id);
+    }
+    if (window.showAdminToast) {
+      window.showAdminToast(`Copied Registration ID: ${id}`, 'success');
+    }
+  } catch (e) {
+    if (window.showAdminToast) {
+      window.showAdminToast(`Registration ID: ${id}`, 'info');
+    }
+  }
+};
+
 /* ============================================================
    SECURE ADMIN API FETCH HELPER (INJECTS BEARER AUTH TOKEN)
    ============================================================ */
@@ -497,12 +563,19 @@ function initInternsManager() {
   if (btnExport) {
     btnExport.addEventListener('click', () => {
       if (!allInternsData.length) {
-        alert('No intern records available to export.');
+        window.showAdminToast('No intern records available to export.', 'warning');
         return;
       }
-      let csv = 'ID,Full Name,Domain,Qualification,Institute,City,WhatsApp,Email,Gender,Status,Start Date,Completion Date,Batch,Created At\n';
+      let csv = 'ID,Full Name,Domain,Track,Qualification,Institute,Degree,City,WhatsApp,WhatsApp Group,Email,Gender,DOB,Status,Start Date,Completion Date,Batch,Mentor,Created At\n';
       allInternsData.forEach(i => {
-        csv += `"${i.id}","${i.fullName}","${i.domain}","${i.qualification}","${i.institute}","${i.city}","${i.whatsapp}","${i.email}","${i.gender||''}","${i.status}","${i.startDate||''}","${i.completionDate||''}","${i.batch||''}","${i.createdAt}"\n`;
+        const q = (v) => `"${String(v || '').replace(/"/g, '""')}"`;
+        csv += [
+          q(i.id), q(i.fullName), q(i.domain), q(i.trackDuration || '2 Months'),
+          q(i.qualification), q(i.institute), q(i.degree), q(i.city),
+          q(i.whatsapp), q(i.whatsappGroupJoined || 'No'), q(i.email), q(i.gender),
+          q(i.dob), q(i.status), q(i.startDate), q(i.completionDate),
+          q(i.batch), q(i.mentor), q(i.createdAt)
+        ].join(',') + '\n';
       });
       const blob = new Blob([csv], { type: 'text/csv' });
       const url = URL.createObjectURL(blob);
@@ -510,6 +583,7 @@ function initInternsManager() {
       a.href = url;
       a.download = `uzair_ai_studio_interns_${Date.now()}.csv`;
       a.click();
+      window.showAdminToast(`Exported ${allInternsData.length} intern records to CSV.`, 'success');
     });
   }
 
@@ -518,16 +592,41 @@ function initInternsManager() {
   const btnClose = document.getElementById('btnModalClose');
   const btnCancel = document.getElementById('btnCancelEdit');
   const editForm = document.getElementById('editInternForm');
+  const trackSelect = document.getElementById('editTrackDuration');
 
-  if (btnClose) btnClose.addEventListener('click', () => modal.style.display = 'none');
-  if (btnCancel) btnCancel.addEventListener('click', () => modal.style.display = 'none');
+  if (btnClose) btnClose.addEventListener('click', () => { modal.style.display = 'none'; });
+  if (btnCancel) btnCancel.addEventListener('click', () => { modal.style.display = 'none'; });
+
+  if (trackSelect) {
+    trackSelect.addEventListener('change', () => {
+      const val = trackSelect.value;
+      const programEl = document.getElementById('editProgram');
+      const durationEl = document.getElementById('editDuration');
+      if (val === '6 Months') {
+        if (programEl && (!programEl.value.trim() || programEl.value.includes('2 Months'))) {
+          programEl.value = 'Advanced Engineering Fellowship - 6 Months';
+        }
+        if (durationEl && (!durationEl.value.trim() || durationEl.value.includes('2 Months') || durationEl.value.includes('8 week'))) {
+          durationEl.value = '6 Months (180 Days / 24 Weeks)';
+        }
+      } else {
+        if (programEl && (!programEl.value.trim() || programEl.value.includes('6 Months'))) {
+          programEl.value = 'Internship & Training Program - 2 Months';
+        }
+        if (durationEl && (!durationEl.value.trim() || durationEl.value.includes('6 Months') || durationEl.value.includes('24'))) {
+          durationEl.value = '2 Months (60 Days / 8 Weeks)';
+        }
+      }
+    });
+  }
+
   const btnResetPw = document.getElementById('btnAdminResetPw');
   if (btnResetPw) {
     btnResetPw.addEventListener('click', () => {
       const modalId = document.getElementById('editModalId').value;
       if (modalId) {
         document.getElementById('editPortalPassword').value = modalId;
-        alert(`Password field set to default ID: ${modalId}. Click 'Save Changes' to update.`);
+        window.showAdminToast(`Password reset to ${modalId}. Click "Save All Changes" to apply.`, 'info');
       }
     });
   }
@@ -535,38 +634,80 @@ function initInternsManager() {
   if (editForm) {
     editForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const id = document.getElementById('editModalId').value;
+      showEditModalAlert('');
+
+      const id = (document.getElementById('editModalId').value || '').trim();
+      const existingRecord = allInternsData.find(i => i.id && i.id.toUpperCase() === id.toUpperCase()) || null;
+      const saveBtn = document.getElementById('btnSaveInternEdit');
+      const origBtnText = saveBtn ? saveBtn.textContent : 'Save All Changes';
+
       const updates = {
-        fullName: document.getElementById('editFullName').value.trim(),
-        email: document.getElementById('editPortalEmail').value.trim(),
-        password: document.getElementById('editPortalPassword').value.trim(),
-        gender: document.getElementById('editGender').value,
-        domain: document.getElementById('editDomain').value,
-        status: document.getElementById('editStatus').value,
-        startDate: document.getElementById('editStartDate').value,
-        completionDate: document.getElementById('editCompletionDate').value,
-        issueDate: document.getElementById('editIssueDate').value.trim(),
-        recommendationDate: document.getElementById('editRecommendationDate').value.trim(),
-        duration: document.getElementById('editDuration').value.trim(),
-        batch: document.getElementById('editBatch').value.trim(),
-        notes: document.getElementById('editNotes').value.trim()
+        fullName: (document.getElementById('editFullName')?.value || '').trim(),
+        email: (document.getElementById('editPortalEmail')?.value || '').trim(),
+        password: (document.getElementById('editPortalPassword')?.value || '').trim(),
+        gender: document.getElementById('editGender')?.value || 'Not Specified',
+        whatsapp: (document.getElementById('editWhatsapp')?.value || '').trim(),
+        city: (document.getElementById('editCity')?.value || '').trim(),
+        dob: (document.getElementById('editDob')?.value || '').trim(),
+        whatsappGroupJoined: document.getElementById('editWhatsappJoined')?.value || 'No',
+        qualification: document.getElementById('editQualification')?.value || 'Bachelors',
+        institute: (document.getElementById('editInstitute')?.value || '').trim(),
+        degree: (document.getElementById('editDegree')?.value || '').trim(),
+        domain: document.getElementById('editDomain')?.value || 'Generative AI',
+        status: document.getElementById('editStatus')?.value || 'Application Received • Offer Letter Pending',
+        trackDuration: document.getElementById('editTrackDuration')?.value || '2 Months',
+        program: (document.getElementById('editProgram')?.value || '').trim(),
+        duration: (document.getElementById('editDuration')?.value || '').trim(),
+        batch: (document.getElementById('editBatch')?.value || '').trim(),
+        mentor: (document.getElementById('editMentor')?.value || '').trim(),
+        stipend: (document.getElementById('editStipend')?.value || '').trim(),
+        startDate: document.getElementById('editStartDate')?.value || '',
+        completionDate: document.getElementById('editCompletionDate')?.value || '',
+        issueDate: (document.getElementById('editIssueDate')?.value || '').trim(),
+        recommendationDate: (document.getElementById('editRecommendationDate')?.value || '').trim(),
+        notes: (document.getElementById('editNotes')?.value || '').trim(),
+        _fallbackRecord: existingRecord
       };
 
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Saving Changes...';
+      }
+
       try {
-        const res = await adminFetch(`/api/admin/interns/${id}`, {
+        const res = await adminFetch(`/api/admin/interns/${encodeURIComponent(id)}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(updates)
         });
         const data = await res.json();
-        if (data.success) {
+        if (res.ok && data && data.success) {
+          if (data.data) {
+            const idx = allInternsData.findIndex(i => i.id && i.id.toUpperCase() === id.toUpperCase());
+            if (idx !== -1) {
+              allInternsData[idx] = data.data;
+            } else {
+              allInternsData.unshift(data.data);
+            }
+            if (window.UzairLocalDB) {
+              window.UzairLocalDB.saveInterns(allInternsData);
+            }
+            updateKPIs(allInternsData);
+            filterAndRenderInterns();
+          }
           modal.style.display = 'none';
+          window.showAdminToast(`Saved all changes for ${updates.fullName || id}.`, 'success');
           loadInterns();
         } else {
-          alert('Error updating intern: ' + data.message);
+          showEditModalAlert((data && data.message) || 'Error updating intern record. Please verify the fields and retry.', 'error');
         }
       } catch (err) {
-        alert('Connection error saving intern.');
+        showEditModalAlert('Connection error while saving intern record. Please check your network and retry.', 'error');
+      } finally {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = origBtnText;
+        }
       }
     });
   }
@@ -575,9 +716,9 @@ function initInternsManager() {
 async function loadInterns() {
   const tbody = document.getElementById('internsTableBody');
   try {
-    const res = await adminFetch('/api/admin/interns');
+    const res = await adminFetch(`/api/admin/interns?t=${Date.now()}`, { cache: 'no-store' });
     const json = await res.json();
-    if (json.success) {
+    if (res.ok && json.success) {
       allInternsData = json.data || [];
       if (window.UzairLocalDB) {
         window.UzairLocalDB.saveInterns(allInternsData);
@@ -657,58 +798,71 @@ function filterAndRenderInterns() {
 
   // 1. Render Desktop / Tablet Table Rows
   tbody.innerHTML = filtered.map(i => {
-    const dateFormatted = new Date(i.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    const dateFormatted = i.createdAt ? new Date(i.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'N/A';
     const isWaJoined = i.whatsappGroupJoined === 'Yes';
+    const safeId = escapeAdminHtml(i.id);
+    const safeName = escapeAdminHtml(i.fullName);
+    const safeJsName = String(i.fullName || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    const safeJsId = String(i.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    const safeCity = escapeAdminHtml(i.city || 'Pakistan');
+    const safeGender = escapeAdminHtml(i.gender || 'Student');
+    const safeDomain = escapeAdminHtml(i.domain || '');
+    const safeQual = escapeAdminHtml(i.qualification || 'N/A');
+    const safeInst = escapeAdminHtml(i.institute || 'N/A');
+    const safeWa = escapeAdminHtml(i.whatsapp || '');
+    const safeEmail = escapeAdminHtml(i.email || '');
+    const safePw = escapeAdminHtml(i.password || i.id || '');
+    const statusStr = String(i.status || '');
 
     return `
       <tr>
         <td>
-          <span class="id-tag" onclick="navigator.clipboard.writeText('${i.id}'); alert('Copied ID: ${i.id}');" title="Click to copy ID" style="cursor:pointer;">${i.id} 📋</span>
+          <span class="id-tag" onclick="copyAdminId('${safeJsId}')" title="Click to copy ID" style="cursor:pointer;">${safeId} 📋</span>
           <span style="font-size:0.72rem; color:#64748B; display:block; margin-top:3px;">📅 ${dateFormatted}</span>
         </td>
         <td>
-          <strong style="display:block; color:#0F172A; font-size:0.85rem;">${i.fullName}</strong>
-          <span style="font-size:0.72rem; color:#64748B;">📍 ${i.city || 'Pakistan'} &bull; ${i.gender || 'Student'}</span>
+          <strong style="display:block; color:#0F172A; font-size:0.85rem;">${safeName}</strong>
+          <span style="font-size:0.72rem; color:#64748B;">📍 ${safeCity} &bull; ${safeGender}</span>
         </td>
-        <td><span class="domain-tag">${i.domain}</span></td>
+        <td><span class="domain-tag">${safeDomain}</span></td>
         <td>
-          <div style="font-size:0.78rem; font-weight:700; color:#1E293B;">${i.qualification}</div>
-          <div style="font-size:0.72rem; color:#64748B; max-width:180px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${i.institute}">${i.institute}</div>
+          <div style="font-size:0.78rem; font-weight:700; color:#1E293B;">${safeQual}</div>
+          <div style="font-size:0.72rem; color:#64748B; max-width:180px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${safeInst}">${safeInst}</div>
         </td>
         <td>
           <div style="font-weight:700;">
-            <a href="https://wa.me/${(i.whatsapp||'').replace(/[^\d]/g, '')}" target="_blank" style="color:#059669; text-decoration:none;">${i.whatsapp}</a>
+            <a href="https://wa.me/${(i.whatsapp||'').replace(/[^\d]/g, '')}" target="_blank" style="color:#059669; text-decoration:none;">${safeWa}</a>
             <span style="font-size:0.68rem; padding:1px 5px; border-radius:4px; margin-left:4px; font-weight:700; background:${isWaJoined ? '#DCFCE7' : '#FEF3C7'}; color:${isWaJoined ? '#15803D' : '#B45309'};">
               ${isWaJoined ? 'WA Group ✅' : 'WA Group ⏳'}
             </span>
           </div>
-          <div style="font-size:0.72rem; color:#64748B;">${i.email}</div>
+          <div style="font-size:0.72rem; color:#64748B;">${safeEmail}</div>
         </td>
         <td>
           <div style="font-family:'JetBrains Mono',monospace; font-size:0.72rem; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:6px; padding:4px 6px;">
-            <div style="color:#0284C7; font-weight:700; word-break:break-all;">✉ ${i.email}</div>
-            <div style="color:#D97706; font-weight:700; margin-top:2px;">🔑 <span title="Portal Password">${i.password || i.id}</span></div>
+            <div style="color:#0284C7; font-weight:700; word-break:break-all;">✉ ${safeEmail}</div>
+            <div style="color:#D97706; font-weight:700; margin-top:2px;">🔑 <span title="Portal Password">${safePw}</span></div>
           </div>
         </td>
         <td>
-          <select class="status-select-inline" onchange="quickUpdateStatus('${i.id}', this.value)">
-            <option value="Application Received • Offer Letter Pending" ${i.status.includes('Pending') ? 'selected' : ''}>⏳ Pending</option>
-            <option value="Offer Letter Released • Active Intern" ${i.status.includes('Released') ? 'selected' : ''}>📄 Offer Released</option>
-            <option value="Active Intern • Milestone Review" ${i.status.includes('Active') ? 'selected' : ''}>🚀 Active Intern</option>
-            <option value="Internship Completed • Certificate Awarded" ${i.status.includes('Completed') ? 'selected' : ''}>🎓 Completed & LOR</option>
-            <option value="Application Rejected" ${i.status.includes('Rejected') ? 'selected' : ''}>❌ Rejected</option>
+          <select class="status-select-inline" onchange="quickUpdateStatus('${safeJsId}', this.value)">
+            <option value="Application Received • Offer Letter Pending" ${statusStr.includes('Pending') ? 'selected' : ''}>⏳ Pending</option>
+            <option value="Offer Letter Released • Active Intern" ${statusStr.includes('Released') ? 'selected' : ''}>📄 Offer Released</option>
+            <option value="Active Intern • Milestone Review" ${statusStr.includes('Active') && !statusStr.includes('Released') ? 'selected' : ''}>🚀 Active Intern</option>
+            <option value="Internship Completed • Certificate Awarded" ${statusStr.includes('Completed') ? 'selected' : ''}>🎓 Completed &amp; LOR</option>
+            <option value="Application Rejected" ${statusStr.includes('Rejected') ? 'selected' : ''}>❌ Rejected</option>
           </select>
         </td>
         <td>
           <div class="action-btns-group">
-            <a href="/certificate?id=${i.id}" onclick="event.preventDefault(); directPrintDocument(this.href, 'Completion Certificate', '${i.fullName.replace(/'/g, "\\'")}')" class="btn-act cert" style="background:#F59E0B; color:#FFFFFF;" title="Directly Print Official Completion Certificate (Right-click to open preview)">🖨️ Cert</a>
-            <a href="/offer-letter?id=${i.id}" onclick="event.preventDefault(); directPrintDocument(this.href, 'Offer Letter', '${i.fullName.replace(/'/g, "\\'")}')" class="btn-act primary" title="Directly Print Official Offer Letter (Right-click to open preview)">🖨️ Offer</a>
-            <a href="/recommendation-letter?id=${i.id}" onclick="event.preventDefault(); directPrintDocument(this.href, 'Recommendation Letter (LOR)', '${i.fullName.replace(/'/g, "\\'")}')" class="btn-act lor" title="Directly Print Official Recommendation Letter (Right-click to open preview)">🖨️ LOR</a>
-            <a href="/experience-letter?id=${i.id}" onclick="event.preventDefault(); directPrintDocument(this.href, 'Experience Letter', '${i.fullName.replace(/'/g, "\\'")}')" class="btn-act" style="background:#8B5CF6; color:#FFFFFF;" title="Directly Print Official Experience Letter (Right-click to open preview)">🖨️ Exp</a>
-            <a href="/verify?id=${i.id}" target="_blank" class="btn-act" title="Live QR Credential Verification">🛡️ QR</a>
-            <button type="button" class="btn-act wa" onclick="openCandidateWhatsApp('${i.id}')" title="Send Official Links to Candidate via WhatsApp">💬 WA</button>
-            <button type="button" class="btn-act" onclick="openEditModal('${i.id}')" title="Edit candidate records & dates">✏️</button>
-            <button type="button" class="btn-act danger" onclick="deleteIntern('${i.id}', '${i.fullName.replace(/'/g, "\\'")}')" title="Delete record">🗑️</button>
+            <a href="/certificate?id=${encodeURIComponent(i.id)}" onclick="event.preventDefault(); directPrintDocument(this.href, 'Completion Certificate', '${safeJsName}')" class="btn-act cert" style="background:#F59E0B; color:#FFFFFF;" title="Directly Print Official Completion Certificate">🖨️ Cert</a>
+            <a href="/offer-letter?id=${encodeURIComponent(i.id)}" onclick="event.preventDefault(); directPrintDocument(this.href, 'Offer Letter', '${safeJsName}')" class="btn-act primary" title="Directly Print Official Offer Letter">🖨️ Offer</a>
+            <a href="/recommendation-letter?id=${encodeURIComponent(i.id)}" onclick="event.preventDefault(); directPrintDocument(this.href, 'Recommendation Letter (LOR)', '${safeJsName}')" class="btn-act lor" title="Directly Print Official Recommendation Letter">🖨️ LOR</a>
+            <a href="/experience-letter?id=${encodeURIComponent(i.id)}" onclick="event.preventDefault(); directPrintDocument(this.href, 'Experience Letter', '${safeJsName}')" class="btn-act" style="background:#8B5CF6; color:#FFFFFF;" title="Directly Print Official Experience Letter">🖨️ Exp</a>
+            <a href="/verify?id=${encodeURIComponent(i.id)}" target="_blank" class="btn-act" title="Live QR Credential Verification">🛡️ QR</a>
+            <button type="button" class="btn-act wa" onclick="openCandidateWhatsApp('${safeJsId}')" title="Send Official Links to Candidate via WhatsApp">💬 WA</button>
+            <button type="button" class="btn-act" onclick="openEditModal('${safeJsId}')" title="Edit complete candidate profile">✏️</button>
+            <button type="button" class="btn-act danger" onclick="deleteIntern('${safeJsId}', '${safeJsName}')" title="Delete record">🗑️</button>
           </div>
         </td>
       </tr>
@@ -718,28 +872,42 @@ function filterAndRenderInterns() {
   // 2. Render Mobile & Tablet Candidate Cards Grid
   if (mobileGrid) {
     mobileGrid.innerHTML = filtered.map(i => {
-      const dateFormatted = new Date(i.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      const dateFormatted = i.createdAt ? new Date(i.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'N/A';
       const isWaJoined = i.whatsappGroupJoined === 'Yes';
       const cleanWa = (i.whatsapp || '').replace(/[^\d]/g, '');
+      const safeId = escapeAdminHtml(i.id);
+      const safeName = escapeAdminHtml(i.fullName);
+      const safeJsName = String(i.fullName || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const safeJsId = String(i.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const safeCity = escapeAdminHtml(i.city || 'Pakistan');
+      const safeDomain = escapeAdminHtml(i.domain || '');
+      const safeQual = escapeAdminHtml(i.qualification || 'Undergrad');
+      const safeInst = escapeAdminHtml(i.institute || 'University');
+      const safeDegree = escapeAdminHtml(i.degree || '');
+      const safeWa = escapeAdminHtml(i.whatsapp || '');
+      const safeEmail = escapeAdminHtml(i.email || '');
+      const safePw = escapeAdminHtml(i.password || i.id || '');
+      const statusStr = String(i.status || '');
+      const taskCount = (i.tasksProgress && Array.isArray(i.tasksProgress.completedTasks)) ? i.tasksProgress.completedTasks.length : 0;
 
       return `
         <div class="cand-card">
           <div class="cand-card-top">
             <div>
               <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
-                <span class="id-tag" onclick="navigator.clipboard.writeText('${i.id}'); alert('Copied ID: ${i.id}');" style="cursor:pointer;" title="Click to copy ID">${i.id} 📋</span>
-                <span class="domain-tag">${i.domain}</span>
+                <span class="id-tag" onclick="copyAdminId('${safeJsId}')" style="cursor:pointer;" title="Click to copy ID">${safeId} 📋</span>
+                <span class="domain-tag">${safeDomain}</span>
               </div>
-              <h3 class="cand-card-name">${i.fullName}</h3>
-              <div class="cand-card-meta">📅 Registered: ${dateFormatted} &bull; 📍 ${i.city || 'Pakistan'}</div>
+              <h3 class="cand-card-name">${safeName}</h3>
+              <div class="cand-card-meta">📅 Registered: ${dateFormatted} &bull; 📍 ${safeCity}${taskCount > 0 ? ` &bull; ✅ ${taskCount} Task${taskCount > 1 ? 's' : ''}` : ''}</div>
             </div>
             <div style="text-align:right;">
-              <select class="status-select-inline" onchange="quickUpdateStatus('${i.id}', this.value)" style="margin-bottom:4px; max-width:180px;">
-                <option value="Application Received • Offer Letter Pending" ${i.status.includes('Pending') ? 'selected' : ''}>⏳ Pending</option>
-                <option value="Offer Letter Released • Active Intern" ${i.status.includes('Released') ? 'selected' : ''}>📄 Offer Released</option>
-                <option value="Active Intern • Milestone Review" ${i.status.includes('Active') ? 'selected' : ''}>🚀 Active Intern</option>
-                <option value="Internship Completed • Certificate Awarded" ${i.status.includes('Completed') ? 'selected' : ''}>🎓 Completed & LOR</option>
-                <option value="Application Rejected" ${i.status.includes('Rejected') ? 'selected' : ''}>❌ Rejected</option>
+              <select class="status-select-inline" onchange="quickUpdateStatus('${safeJsId}', this.value)" style="margin-bottom:4px; max-width:180px;">
+                <option value="Application Received • Offer Letter Pending" ${statusStr.includes('Pending') ? 'selected' : ''}>⏳ Pending</option>
+                <option value="Offer Letter Released • Active Intern" ${statusStr.includes('Released') ? 'selected' : ''}>📄 Offer Released</option>
+                <option value="Active Intern • Milestone Review" ${statusStr.includes('Active') && !statusStr.includes('Released') ? 'selected' : ''}>🚀 Active Intern</option>
+                <option value="Internship Completed • Certificate Awarded" ${statusStr.includes('Completed') ? 'selected' : ''}>🎓 Completed &amp; LOR</option>
+                <option value="Application Rejected" ${statusStr.includes('Rejected') ? 'selected' : ''}>❌ Rejected</option>
               </select>
             </div>
           </div>
@@ -747,39 +915,39 @@ function filterAndRenderInterns() {
           <div class="cand-card-details-grid">
             <div class="cand-card-cell">
               <span>Academic Profile</span>
-              <strong title="${i.qualification || 'N/A'} • ${i.institute || 'N/A'}">${i.qualification || 'Undergrad'}</strong>
-              <small style="color:#64748B; font-size:0.7rem; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${i.institute || 'University'}</small>
+              <strong title="${safeQual} • ${safeInst}">${safeQual}${safeDegree && safeDegree !== 'N/A' ? ` (${safeDegree})` : ''}</strong>
+              <small style="color:#64748B; font-size:0.7rem; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${safeInst}</small>
             </div>
             <div class="cand-card-cell">
-              <span>Contact & WhatsApp</span>
+              <span>Contact &amp; WhatsApp</span>
               <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
                 <strong style="color:#059669;">
-                  <a href="https://wa.me/${cleanWa}" target="_blank" style="color:#059669; text-decoration:none;">${i.whatsapp}</a>
+                  <a href="https://wa.me/${cleanWa}" target="_blank" style="color:#059669; text-decoration:none;">${safeWa}</a>
                 </strong>
                 <span style="font-size:0.65rem; padding:1px 4px; border-radius:4px; font-weight:700; background:${isWaJoined ? '#DCFCE7' : '#FEF3C7'}; color:${isWaJoined ? '#15803D' : '#B45309'};">
                   ${isWaJoined ? 'WA Group ✅' : 'WA Group ⏳'}
                 </span>
               </div>
-              <small style="color:#64748B; font-size:0.7rem; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${i.email}</small>
+              <small style="color:#64748B; font-size:0.7rem; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${safeEmail}</small>
             </div>
           </div>
 
           <!-- Portal Account Credentials on Mobile Card -->
           <div style="margin:8px 0 10px; background:#F0FDF4; border:1px solid #BBF7D0; border-radius:8px; padding:6px 10px; font-size:0.75rem; font-family:'JetBrains Mono',monospace;">
             <div style="color:#166534; font-weight:700;">🔑 Portal Account:</div>
-            <div style="color:#0369A1;">✉ ${i.email}</div>
-            <div style="color:#D97706; font-weight:700;">Password: ${i.password || i.id}</div>
+            <div style="color:#0369A1;">✉ ${safeEmail}</div>
+            <div style="color:#D97706; font-weight:700;">Password: ${safePw}</div>
           </div>
 
           <div class="cand-card-actions">
-            <a href="/certificate?id=${i.id}" onclick="event.preventDefault(); directPrintDocument(this.href, 'Completion Certificate', '${i.fullName.replace(/'/g, "\\'")}')" class="btn-act cert" style="background:#F59E0B; color:#FFFFFF;" title="Directly Print Official Completion Certificate (Right-click to open preview)">🖨️ Cert</a>
-            <a href="/offer-letter?id=${i.id}" onclick="event.preventDefault(); directPrintDocument(this.href, 'Offer Letter', '${i.fullName.replace(/'/g, "\\'")}')" class="btn-act primary" title="Directly Print Official Offer Letter (Right-click to open preview)">🖨️ Offer</a>
-            <a href="/recommendation-letter?id=${i.id}" onclick="event.preventDefault(); directPrintDocument(this.href, 'Recommendation Letter (LOR)', '${i.fullName.replace(/'/g, "\\'")}')" class="btn-act lor" title="Directly Print Official Recommendation Letter (Right-click to open preview)">🖨️ LOR</a>
-            <a href="/experience-letter?id=${i.id}" onclick="event.preventDefault(); directPrintDocument(this.href, 'Experience Letter', '${i.fullName.replace(/'/g, "\\'")}')" class="btn-act" style="background:#8B5CF6; color:#FFFFFF;" title="Directly Print Official Experience Letter (Right-click to open preview)">🖨️ Exp</a>
-            <a href="/verify?id=${i.id}" target="_blank" class="btn-act" title="Live QR Credential Verification">🛡️ QR</a>
-            <button type="button" class="btn-act wa" onclick="openCandidateWhatsApp('${i.id}')" title="Send Official Links to Candidate via WhatsApp">💬 WA</button>
-            <button type="button" class="btn-act" onclick="openEditModal('${i.id}')" title="Edit candidate records & dates">✏️ Edit</button>
-            <button type="button" class="btn-act danger" onclick="deleteIntern('${i.id}', '${i.fullName.replace(/'/g, "\\'")}')" title="Delete record">🗑️</button>
+            <a href="/certificate?id=${encodeURIComponent(i.id)}" onclick="event.preventDefault(); directPrintDocument(this.href, 'Completion Certificate', '${safeJsName}')" class="btn-act cert" style="background:#F59E0B; color:#FFFFFF;" title="Directly Print Official Completion Certificate">🖨️ Cert</a>
+            <a href="/offer-letter?id=${encodeURIComponent(i.id)}" onclick="event.preventDefault(); directPrintDocument(this.href, 'Offer Letter', '${safeJsName}')" class="btn-act primary" title="Directly Print Official Offer Letter">🖨️ Offer</a>
+            <a href="/recommendation-letter?id=${encodeURIComponent(i.id)}" onclick="event.preventDefault(); directPrintDocument(this.href, 'Recommendation Letter (LOR)', '${safeJsName}')" class="btn-act lor" title="Directly Print Official Recommendation Letter">🖨️ LOR</a>
+            <a href="/experience-letter?id=${encodeURIComponent(i.id)}" onclick="event.preventDefault(); directPrintDocument(this.href, 'Experience Letter', '${safeJsName}')" class="btn-act" style="background:#8B5CF6; color:#FFFFFF;" title="Directly Print Official Experience Letter">🖨️ Exp</a>
+            <a href="/verify?id=${encodeURIComponent(i.id)}" target="_blank" class="btn-act" title="Live QR Credential Verification">🛡️ QR</a>
+            <button type="button" class="btn-act wa" onclick="openCandidateWhatsApp('${safeJsId}')" title="Send Official Links to Candidate via WhatsApp">💬 WA</button>
+            <button type="button" class="btn-act" onclick="openEditModal('${safeJsId}')" title="Edit complete candidate profile">✏️ Edit</button>
+            <button type="button" class="btn-act danger" onclick="deleteIntern('${safeJsId}', '${safeJsName}')" title="Delete record">🗑️</button>
           </div>
         </div>
       `;
@@ -822,18 +990,23 @@ window.switchCandidateView = function(mode) {
 
 // Inline status update
 window.quickUpdateStatus = async function(id, newStatus) {
+  const existingRecord = allInternsData.find(i => i.id && i.id.toUpperCase() === String(id || '').toUpperCase()) || null;
   try {
-    const res = await adminFetch(`/api/admin/interns/${id}`, {
+    const res = await adminFetch(`/api/admin/interns/${encodeURIComponent(id)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: newStatus })
+      body: JSON.stringify({ status: newStatus, _fallbackRecord: existingRecord })
     });
     const json = await res.json();
-    if (json.success) {
+    if (res.ok && json.success) {
+      window.showAdminToast(`Updated status for ${existingRecord ? existingRecord.fullName : id}.`, 'success');
+      loadInterns();
+    } else {
+      window.showAdminToast((json && json.message) || 'Failed to update status.', 'error');
       loadInterns();
     }
   } catch (err) {
-    alert('Error updating status.');
+    window.showAdminToast('Connection error updating status.', 'error');
   }
 };
 
@@ -844,7 +1017,7 @@ window.openCandidateWhatsApp = function(id) {
 
   const rawNum = (intern.whatsapp || '').replace(/[^0-9]/g, '');
   if (!rawNum) {
-    alert('No WhatsApp number on file for this candidate.');
+    window.showAdminToast('No WhatsApp number on file for this candidate.', 'warning');
     return;
   }
 
@@ -865,50 +1038,134 @@ window.openCandidateWhatsApp = function(id) {
   window.open(`https://wa.me/${rawNum}?text=${encodeURIComponent(msg)}`, '_blank');
 };
 
-// Open Edit Modal
+function renderEditModalTaskSubmissions(intern) {
+  const box = document.getElementById('editTaskSubmissionsBox');
+  if (!box) return;
+  const tp = intern && intern.tasksProgress ? intern.tasksProgress : {};
+  const completedWeeks = Array.isArray(tp.completedWeeks) ? tp.completedWeeks : [];
+  const completedTasks = Array.isArray(tp.completedTasks) ? tp.completedTasks : [];
+  const submissions = tp.submissions && typeof tp.submissions === 'object' ? tp.submissions : {};
+  const subEntries = Object.entries(submissions);
+
+  let listHtml = '';
+  if (subEntries.length > 0) {
+    listHtml = `<div class="task-sub-list">${subEntries.map(([taskId, sub]) => {
+      const linkStr = sub && sub.link ? String(sub.link).trim() : '';
+      const safeHref = safeAdminHttpUrl(linkStr);
+      const notesStr = sub && sub.notes ? String(sub.notes).trim() : '';
+      const updatedStr = sub && sub.updatedAt ? new Date(sub.updatedAt).toLocaleString() : '';
+      return `
+        <div class="task-sub-item">
+          <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <strong style="color:#0F172A;">Task ${escapeAdminHtml(taskId)}</strong>
+            ${updatedStr ? `<span style="font-size:0.72rem; color:#64748B;">${escapeAdminHtml(updatedStr)}</span>` : ''}
+          </div>
+          ${safeHref
+            ? `<a href="${escapeAdminHtml(safeHref)}" target="_blank" rel="noopener noreferrer">${escapeAdminHtml(safeHref)}</a>`
+            : (linkStr ? `<span style="color:#475569; word-break:break-all;">${escapeAdminHtml(linkStr)}</span>` : '')}
+          ${notesStr ? `<span style="color:#475569; font-size:0.76rem;">${escapeAdminHtml(notesStr)}</span>` : ''}
+        </div>
+      `;
+    }).join('')}</div>`;
+  } else {
+    listHtml = `<div style="color:#64748B; font-size:0.78rem;">No task links submitted via Intern Portal yet.</div>`;
+  }
+
+  box.innerHTML = `
+    <div class="task-sub-meta">
+      <span class="task-sub-chip">📅 Current Week: ${Number(tp.currentWeek || 1)}</span>
+      <span class="task-sub-chip">🏁 Completed Weeks: ${completedWeeks.length}</span>
+      <span class="task-sub-chip">✅ Completed Tasks: ${completedTasks.length}</span>
+      <span class="task-sub-chip">🔗 Submissions: ${subEntries.length}</span>
+    </div>
+    ${listHtml}
+  `;
+}
+
+// Open Edit Modal (Full Apply-Form + Admin Field Population)
 window.openEditModal = function(id) {
-  const intern = allInternsData.find(i => i.id === id);
-  if (!intern) return;
+  const intern = allInternsData.find(i => i.id && i.id.toUpperCase() === String(id || '').toUpperCase());
+  if (!intern) {
+    window.showAdminToast('Unable to locate intern record in list. Refreshing...', 'warning');
+    loadInterns();
+    return;
+  }
+
+  showEditModalAlert('');
+
+  const inferredTrack = String(intern.trackDuration || intern.duration || '').includes('6') ? '6 Months' : '2 Months';
 
   document.getElementById('modalInternId').textContent = intern.id;
   document.getElementById('editModalId').value = intern.id;
   document.getElementById('editPortalEmail').value = intern.email || '';
   document.getElementById('editPortalPassword').value = intern.password || intern.id;
-  document.getElementById('editFullName').value = intern.fullName;
-  document.getElementById('editGender').value = intern.gender || 'Male';
-  document.getElementById('editDomain').value = intern.domain;
-  document.getElementById('editStatus').value = intern.status;
+  document.getElementById('editFullName').value = intern.fullName || '';
+  setSelectValueWithFallback(document.getElementById('editGender'), intern.gender, 'Not Specified');
+
+  if (document.getElementById('editWhatsapp')) document.getElementById('editWhatsapp').value = intern.whatsapp || '';
+  if (document.getElementById('editCity')) document.getElementById('editCity').value = intern.city || '';
+  if (document.getElementById('editDob')) document.getElementById('editDob').value = intern.dob || '';
+  setSelectValueWithFallback(
+    document.getElementById('editWhatsappJoined'),
+    /^yes$/i.test(String(intern.whatsappGroupJoined || '')) ? 'Yes' : 'No',
+    'No'
+  );
+
+  setSelectValueWithFallback(document.getElementById('editQualification'), intern.qualification, 'Bachelors');
+  if (document.getElementById('editInstitute')) document.getElementById('editInstitute').value = intern.institute || '';
+  if (document.getElementById('editDegree')) document.getElementById('editDegree').value = intern.degree || '';
+
+  setSelectValueWithFallback(document.getElementById('editDomain'), intern.domain, 'Generative AI');
+  setSelectValueWithFallback(document.getElementById('editStatus'), intern.status, 'Application Received • Offer Letter Pending');
+  setSelectValueWithFallback(document.getElementById('editTrackDuration'), inferredTrack, '2 Months');
+
+  if (document.getElementById('editProgram')) {
+    document.getElementById('editProgram').value = intern.program || (inferredTrack === '6 Months'
+      ? 'Advanced Engineering Fellowship - 6 Months'
+      : 'Internship & Training Program - 2 Months');
+  }
+  document.getElementById('editDuration').value = intern.duration || (inferredTrack === '6 Months'
+    ? '6 Months (180 Days / 24 Weeks)'
+    : '2 Months (60 Days / 8 Weeks)');
+  document.getElementById('editBatch').value = intern.batch || '2026 AI Department Batch';
+  if (document.getElementById('editMentor')) {
+    document.getElementById('editMentor').value = intern.mentor || 'Muhammad Uzair (Founder & Lead Architect)';
+  }
+  if (document.getElementById('editStipend')) {
+    document.getElementById('editStipend').value = intern.stipend || '';
+  }
+
   document.getElementById('editStartDate').value = intern.startDate || (intern.createdAt ? intern.createdAt.split('T')[0] : '');
   document.getElementById('editCompletionDate').value = intern.completionDate || '';
   document.getElementById('editIssueDate').value = intern.issueDate || '';
   document.getElementById('editRecommendationDate').value = intern.recommendationDate || '';
-  document.getElementById('editDuration').value = intern.duration || '8 weeks';
-  document.getElementById('editBatch').value = intern.batch || '2026 AI Department Batch';
   document.getElementById('editNotes').value = intern.notes || '';
+
+  renderEditModalTaskSubmissions(intern);
 
   // Direct letter links with 1-click direct print
   const modalCert = document.getElementById('modalCertLink');
   if (modalCert) {
-    modalCert.href = `/certificate?id=${intern.id}`;
+    modalCert.href = `/certificate?id=${encodeURIComponent(intern.id)}`;
     modalCert.onclick = (e) => { e.preventDefault(); directPrintDocument(modalCert.href, 'Completion Certificate', intern.fullName); };
   }
   const modalOffer = document.getElementById('modalOfferLink');
   if (modalOffer) {
-    modalOffer.href = `/offer-letter?id=${intern.id}`;
+    modalOffer.href = `/offer-letter?id=${encodeURIComponent(intern.id)}`;
     modalOffer.onclick = (e) => { e.preventDefault(); directPrintDocument(modalOffer.href, 'Offer Letter', intern.fullName); };
   }
   const modalLor = document.getElementById('modalLorLink');
   if (modalLor) {
-    modalLor.href = `/recommendation-letter?id=${intern.id}`;
+    modalLor.href = `/recommendation-letter?id=${encodeURIComponent(intern.id)}`;
     modalLor.onclick = (e) => { e.preventDefault(); directPrintDocument(modalLor.href, 'Recommendation Letter (LOR)', intern.fullName); };
   }
   const modalExp = document.getElementById('modalExpLink');
   if (modalExp) {
-    modalExp.href = `/experience-letter?id=${intern.id}`;
+    modalExp.href = `/experience-letter?id=${encodeURIComponent(intern.id)}`;
     modalExp.onclick = (e) => { e.preventDefault(); directPrintDocument(modalExp.href, 'Experience Letter', intern.fullName); };
   }
   const modalVerify = document.getElementById('modalVerifyLink');
-  if (modalVerify) modalVerify.href = `/verify?id=${intern.id}`;
+  if (modalVerify) modalVerify.href = `/verify?id=${encodeURIComponent(intern.id)}`;
 
   document.getElementById('editInternModal').style.display = 'flex';
 };
@@ -918,15 +1175,16 @@ window.deleteIntern = async function(id, name) {
   if (!confirm(`Are you sure you want to permanently delete the application of "${name}" (${id})?`)) return;
 
   try {
-    const res = await adminFetch(`/api/admin/interns/${id}`, { method: 'DELETE' });
+    const res = await adminFetch(`/api/admin/interns/${encodeURIComponent(id)}`, { method: 'DELETE' });
     const json = await res.json();
-    if (json.success) {
+    if (res.ok && json.success) {
+      window.showAdminToast(`Deleted record for ${name || id}.`, 'success');
       loadInterns();
     } else {
-      alert(json.message);
+      window.showAdminToast((json && json.message) || 'Unable to delete intern record.', 'error');
     }
   } catch (err) {
-    alert('Error deleting intern record.');
+    window.showAdminToast('Error deleting intern record.', 'error');
   }
 };
 
@@ -1936,15 +2194,22 @@ function exportConsultationsCsv() {
 /* ============================================================
    6. PORTAL & FORM SETTINGS (TURN FORM ON / OFF)
    ============================================================ */
-function updateAdminRegistrationIndicators(isActive, isUnsaved = false) {
+function updateAdminRegistrationIndicators(isActive, state = 'saved') {
   const pill = document.getElementById('settingRegStatusPill');
   if (pill) {
-    if (isActive) {
+    if (state === 'saving') {
+      pill.textContent = isActive ? 'Opening Registration...' : 'Closing Registration...';
+      pill.style.background = '#EFF6FF';
+      pill.style.color = '#1D4ED8';
+      pill.style.borderColor = '#BFDBFE';
+    } else if (isActive) {
+      const isUnsaved = state === true || state === 'unsaved';
       pill.textContent = isUnsaved ? 'OPEN (Unsaved — click Save)' : 'OPEN — Accepting Responses';
       pill.style.background = isUnsaved ? '#FEF3C7' : '#ECFDF5';
       pill.style.color = isUnsaved ? '#92400E' : '#065F46';
       pill.style.borderColor = isUnsaved ? '#FCD34D' : '#A7F3D0';
     } else {
+      const isUnsaved = state === true || state === 'unsaved';
       pill.textContent = isUnsaved ? 'CLOSED (Unsaved — click Save)' : 'CLOSED — Responses Blocked';
       pill.style.background = isUnsaved ? '#FEF3C7' : '#FEF2F2';
       pill.style.color = isUnsaved ? '#92400E' : '#B91C1C';
@@ -1952,7 +2217,7 @@ function updateAdminRegistrationIndicators(isActive, isUnsaved = false) {
     }
   }
 
-  if (!isUnsaved) {
+  if (state === 'saved' || state === false) {
     const kpiStatus = document.getElementById('kpiFormStatus');
     const kpiSub = document.getElementById('kpiFormStatusSub');
     if (kpiStatus && kpiSub) {
@@ -1992,7 +2257,23 @@ function populateAdminSettingsForm(s) {
     document.getElementById('settingDefaultEndDate').value = s.defaultEndDate || '';
   }
 
-  updateAdminRegistrationIndicators(isActive, false);
+  updateAdminRegistrationIndicators(isActive, 'saved');
+}
+
+function collectPortalSettingsPayload() {
+  return {
+    registrationActive: Boolean(document.getElementById('settingRegistrationActive')?.checked),
+    closedMessage: document.getElementById('settingClosedMessage')?.value.trim() || '',
+    batchName: document.getElementById('settingBatchName')?.value.trim() || '',
+    programDuration: document.getElementById('settingProgramDuration')?.value.trim() || '',
+    coordinatorWhatsApp: document.getElementById('settingCoordinatorWhatsApp')?.value.trim() || '',
+    instructorName: document.getElementById('settingInstructorName')?.value.trim() || 'Engr. Saad',
+    instructorTitle: document.getElementById('settingInstructorTitle')?.value.trim() || 'Lead AI & Technical Instructor',
+    studioLocation: document.getElementById('settingStudioLocation')?.value.trim() || '23200 MARDAN KPK',
+    studioEmail: document.getElementById('settingStudioEmail')?.value.trim() || 'kmuzairkhan123@gmail.com',
+    defaultStartDate: document.getElementById('settingDefaultStartDate')?.value || '',
+    defaultEndDate: document.getElementById('settingDefaultEndDate')?.value || ''
+  };
 }
 
 function initSettingsManager() {
@@ -2000,74 +2281,95 @@ function initSettingsManager() {
   const alertBox = document.getElementById('settingsAlert');
   const regToggle = document.getElementById('settingRegistrationActive');
   const saveBtn = document.getElementById('btnSaveSettings');
+  let isSavingSettings = false;
 
+  async function persistPortalSettings({ source = 'form', revertOnFail = false, previousActive = false } = {}) {
+    if (isSavingSettings) return;
+    isSavingSettings = true;
+    if (alertBox) alertBox.style.display = 'none';
+
+    const payload = collectPortalSettingsPayload();
+    const originalBtnHtml = saveBtn ? saveBtn.innerHTML : '';
+
+    if (source === 'toggle') {
+      updateAdminRegistrationIndicators(payload.registrationActive, 'saving');
+      if (regToggle) regToggle.disabled = true;
+    }
+    if (saveBtn) {
+      saveBtn.disabled = true;
+      saveBtn.innerHTML = '<span>Saving Portal Configuration...</span>';
+    }
+
+    try {
+      const res = await adminFetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if (!res.ok || !json || !json.success || !json.settings) {
+        throw new Error((json && json.message) || 'Failed to save portal configuration.');
+      }
+
+      const savedSettings = json.settings;
+      if (window.UzairLocalDB) {
+        await window.UzairLocalDB.saveSettings(savedSettings);
+      }
+      populateAdminSettingsForm(savedSettings);
+
+      const statusMsg = savedSettings.registrationActive
+        ? 'Public internship applications and Intern Portal account registration are now OPEN.'
+        : 'Public applications and new account registrations are now CLOSED — existing interns can still log in.';
+
+      if (alertBox) {
+        alertBox.className = 'intern-alert-container success';
+        alertBox.textContent = (source === 'toggle' ? 'Registration status updated! ' : 'Settings saved! ') + statusMsg;
+        alertBox.style.display = 'block';
+      }
+      if (window.showAdminToast) {
+        window.showAdminToast(
+          savedSettings.registrationActive
+            ? 'Registration OPEN — Accepting responses.'
+            : 'Registration CLOSED — Existing interns can still sign in.',
+          'success'
+        );
+      }
+    } catch (err) {
+      if (revertOnFail && regToggle) {
+        regToggle.checked = previousActive;
+        updateAdminRegistrationIndicators(previousActive, 'saved');
+      }
+      const errMsg = err && err.message ? err.message : 'Error saving portal configuration.';
+      if (alertBox) {
+        alertBox.className = 'intern-alert-container error';
+        alertBox.textContent = errMsg;
+        alertBox.style.display = 'block';
+      }
+      if (window.showAdminToast) {
+        window.showAdminToast(errMsg, 'error');
+      }
+    } finally {
+      isSavingSettings = false;
+      if (regToggle) regToggle.disabled = false;
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = originalBtnHtml || '<span>💾 Save Portal Configuration</span>';
+      }
+    }
+  }
+
+  // Auto-save immediately whenever the Registration Form toggle is flipped ON or OFF
   if (regToggle) {
     regToggle.addEventListener('change', () => {
-      updateAdminRegistrationIndicators(Boolean(regToggle.checked), true);
+      const nextState = Boolean(regToggle.checked);
+      persistPortalSettings({ source: 'toggle', revertOnFail: true, previousActive: !nextState });
     });
   }
 
   if (form) {
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (alertBox) alertBox.style.display = 'none';
-
-      const payload = {
-        registrationActive: Boolean(document.getElementById('settingRegistrationActive')?.checked),
-        closedMessage: document.getElementById('settingClosedMessage')?.value.trim() || '',
-        batchName: document.getElementById('settingBatchName')?.value.trim() || '',
-        programDuration: document.getElementById('settingProgramDuration')?.value.trim() || '',
-        coordinatorWhatsApp: document.getElementById('settingCoordinatorWhatsApp')?.value.trim() || '',
-        instructorName: document.getElementById('settingInstructorName')?.value.trim() || 'Engr. Saad',
-        instructorTitle: document.getElementById('settingInstructorTitle')?.value.trim() || 'Lead AI & Technical Instructor',
-        studioLocation: document.getElementById('settingStudioLocation')?.value.trim() || '23200 MARDAN KPK',
-        studioEmail: document.getElementById('settingStudioEmail')?.value.trim() || 'kmuzairkhan123@gmail.com',
-        defaultStartDate: document.getElementById('settingDefaultStartDate')?.value || '',
-        defaultEndDate: document.getElementById('settingDefaultEndDate')?.value || ''
-      };
-
-      const originalBtnHtml = saveBtn ? saveBtn.innerHTML : '';
-      if (saveBtn) {
-        saveBtn.disabled = true;
-        saveBtn.innerHTML = '<span>Saving Portal Configuration...</span>';
-      }
-
-      try {
-        const res = await adminFetch('/api/admin/settings', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const json = await res.json();
-        if (!res.ok || !json || !json.success || !json.settings) {
-          throw new Error((json && json.message) || 'Failed to save portal configuration.');
-        }
-
-        const savedSettings = json.settings;
-        if (window.UzairLocalDB) {
-          await window.UzairLocalDB.saveSettings(savedSettings);
-        }
-        populateAdminSettingsForm(savedSettings);
-
-        if (alertBox) {
-          alertBox.className = 'intern-alert-container success';
-          alertBox.textContent = savedSettings.registrationActive
-            ? 'Settings saved! Public internship applications and Intern Portal account registration are now OPEN.'
-            : 'Settings saved! Public applications and new account registrations are now CLOSED — existing interns can still log in.';
-          alertBox.style.display = 'block';
-        }
-      } catch (err) {
-        if (alertBox) {
-          alertBox.className = 'intern-alert-container error';
-          alertBox.textContent = err && err.message ? err.message : 'Error saving portal configuration.';
-          alertBox.style.display = 'block';
-        }
-      } finally {
-        if (saveBtn) {
-          saveBtn.disabled = false;
-          saveBtn.innerHTML = originalBtnHtml || '<span>💾 Save Portal Configuration</span>';
-        }
-      }
+      await persistPortalSettings({ source: 'form' });
     });
   }
 }
