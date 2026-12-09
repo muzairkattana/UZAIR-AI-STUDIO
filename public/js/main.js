@@ -1689,7 +1689,7 @@ function initInternshipModule() {
 
           const btnVerify = document.getElementById('btnReceiptVerify');
           if (btnVerify) {
-            btnVerify.href = `/verify.html?id=${result.referenceId}`;
+            btnVerify.href = `/verify?id=${encodeURIComponent(result.referenceId)}`;
           }
 
           successCard.style.display = 'block';
@@ -2365,7 +2365,7 @@ function initInternshipModule() {
     }
 
     try {
-      const res = await fetch(`/api/internship/verify/${encodeURIComponent(q)}`);
+      const res = await fetch(`/api/internship/verify/${encodeURIComponent(q)}?t=${Date.now()}`, { cache: 'no-store' });
       const json = await res.json();
 
       if (!res.ok || !json.success) {

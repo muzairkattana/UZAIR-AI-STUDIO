@@ -231,14 +231,14 @@ const mo = s => (s||'').replace(/(January|February|March|April|June|July|August|
 async function initOfferLetter() {
   if (queryId) {
     try {
-      const res = await fetch('/api/internship/offer-letter/' + encodeURIComponent(queryId));
+      const res = await fetch('/api/internship/offer-letter/' + encodeURIComponent(queryId) + '?t=' + Date.now(), { cache: 'no-store' });
       if (res.ok) {
         const json = await res.json();
         if (json.success && json.letter) {
           const l = json.letter;
           DATA.name = l.fullName || DATA.name;
           DATA.role = l.roleName || DATA.role;
-          DATA.program = 'Internship & Training Program';
+          DATA.program = l.program || 'Internship & Training Program';
           DATA.start = l.formattedStartDate || DATA.start;
           DATA.end = l.formattedEndDate || DATA.end;
           DATA.weeks = l.duration || DATA.weeks;
@@ -296,7 +296,8 @@ async function initOfferLetter() {
 
   const chipsEl = $('chips');
   chipsEl.innerHTML = '';
-  ['Real-world projects','Professional guidance','Practical experience','Industry exposure','8-week program'].forEach(s => {
+  const durationChip = String(DATA.weeks || '8-week program').includes('6') ? '6-Month Fellowship' : '8-week program';
+  ['Real-world projects','Professional guidance','Practical experience','Industry exposure', durationChip].forEach(s => {
     const e = document.createElement('span');
     e.textContent = s;
     chipsEl.appendChild(e);

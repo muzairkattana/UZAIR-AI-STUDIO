@@ -1,5 +1,65 @@
 [
   {
+    "id": "NOTIF-MXGD13D3-585",
+    "role": "client",
+    "targetId": null,
+    "title": "✅ Project Blueprint Dispatched",
+    "body": "Your project brief (PLAN-MXGD13D1) was delivered directly to Founder Muhammad Uzair. We will contact you within 2 hours.",
+    "url": "#planner",
+    "tag": "client_confirm",
+    "read": false,
+    "timestamp": 1796834772039,
+    "createdAt": "2026-12-09T16:46:12.039Z"
+  },
+  {
+    "id": "NOTIF-MXGD13D2-609",
+    "role": "admin",
+    "targetId": null,
+    "title": "🚀 New Client Project Intake",
+    "body": "Audit Client submitted project: Audit Plan. WhatsApp: +923000000000. Location: Not specified",
+    "url": "/admin#tabConsultations",
+    "tag": "client_lead",
+    "read": false,
+    "timestamp": 1796834772038,
+    "createdAt": "2026-12-09T16:46:12.038Z"
+  },
+  {
+    "id": "NOTIF-MXGD13BM-426",
+    "role": "intern",
+    "targetId": "UAIS-INT-MXGD13BE",
+    "title": "📜 Official Offer Letter Ready",
+    "body": "Your official formal Internship Offer Letter is ready in the Document Vault. Direct print and download anytime.",
+    "url": "/intern-portal",
+    "tag": "offer_ready",
+    "read": false,
+    "timestamp": 1796834771986,
+    "createdAt": "2026-12-09T16:46:11.986Z"
+  },
+  {
+    "id": "NOTIF-MXGD13BL-456",
+    "role": "intern",
+    "targetId": "UAIS-INT-MXGD13BE",
+    "title": "🎓 Welcome to Uzair AI Studio Portal",
+    "body": "Welcome Audit Test Candidate! Your 2 Months Generative AI track is active. Review your weekly milestones & credentials.",
+    "url": "/intern-portal",
+    "tag": "intern_welcome",
+    "read": false,
+    "timestamp": 1796834771985,
+    "createdAt": "2026-12-09T16:46:11.985Z"
+  },
+  {
+    "id": "NOTIF-MXGD13BG-5",
+    "role": "admin",
+    "targetId": null,
+    "title": "🎓 New Intern Portal Registration",
+    "body": "Audit Test Candidate registered on the Intern Portal (Generative AI). Ref: UAIS-INT-MXGD13BE",
+    "url": "/admin",
+    "tag": "intern_registration",
+    "read": false,
+    "timestamp": 1796834771980,
+    "createdAt": "2026-12-09T16:46:11.980Z"
+  },
+  {
     "id": "NOTIF-MXEL5KCU-648",
     "role": "admin",
     "targetId": null,

@@ -9,8 +9,56 @@
     ],
     "rewrites": [
       {
+        "source": "/services",
+        "destination": "/services.html"
+      },
+      {
+        "source": "/case-studies",
+        "destination": "/case-studies.html"
+      },
+      {
+        "source": "/planner",
+        "destination": "/planner.html"
+      },
+      {
+        "source": "/internship",
+        "destination": "/internship.html"
+      },
+      {
+        "source": "/about",
+        "destination": "/about.html"
+      },
+      {
+        "source": "/contact",
+        "destination": "/contact.html"
+      },
+      {
+        "source": "/industries",
+        "destination": "/industries.html"
+      },
+      {
+        "source": "/insights",
+        "destination": "/insights.html"
+      },
+      {
+        "source": "/security",
+        "destination": "/security.html"
+      },
+      {
+        "source": "/client-portal",
+        "destination": "/client-portal.html"
+      },
+      {
         "source": "/admin",
         "destination": "/admin.html"
+      },
+      {
+        "source": "/intern-portal",
+        "destination": "/intern-portal.html"
+      },
+      {
+        "source": "/intern-portal/**",
+        "destination": "/intern-portal.html"
       },
       {
         "source": "/verify",
@@ -35,6 +83,34 @@
       {
         "source": "/recommendation-letter/**",
         "destination": "/recommendation-letter.html"
+      },
+      {
+        "source": "/certificate",
+        "destination": "/certificate.html"
+      },
+      {
+        "source": "/certificate/**",
+        "destination": "/certificate.html"
+      },
+      {
+        "source": "/experience-letter",
+        "destination": "/experience-letter.html"
+      },
+      {
+        "source": "/experience-letter/**",
+        "destination": "/experience-letter.html"
+      },
+      {
+        "source": "/preview-internship",
+        "destination": "/preview-internship.html"
+      },
+      {
+        "source": "/task-assignment",
+        "destination": "/assets/verfication/Intern Task Assignment – UZAIR AI STUDIO.html"
+      },
+      {
+        "source": "/task-assignment/**",
+        "destination": "/assets/verfication/Intern Task Assignment – UZAIR AI STUDIO.html"
       },
       {
         "source": "**",

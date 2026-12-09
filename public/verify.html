@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/firebase-client.js"></script>
   <style>
     *, *::before, *::after {
       box-sizing: border-box;
@@ -987,7 +988,7 @@
       const alertBox = document.getElementById('lookupAlert');
 
       try {
-        const res = await fetch(`/api/internship/verify/${encodeURIComponent(id)}`);
+        const res = await fetch(`/api/internship/verify/${encodeURIComponent(id)}?t=${Date.now()}`, { cache: 'no-store' });
         const json = await res.json();
 
         if (res.ok && json.success) {

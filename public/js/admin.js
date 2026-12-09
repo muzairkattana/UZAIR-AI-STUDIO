@@ -692,6 +692,9 @@ function initInternsManager() {
             if (window.UzairLocalDB) {
               window.UzairLocalDB.saveInterns(allInternsData);
             }
+            if (typeof window.saveInternToCloud === 'function') {
+              window.saveInternToCloud(data.data);
+            }
             updateKPIs(allInternsData);
             filterAndRenderInterns();
           }
@@ -999,6 +1002,9 @@ window.quickUpdateStatus = async function(id, newStatus) {
     });
     const json = await res.json();
     if (res.ok && json.success) {
+      if (json.data && typeof window.saveInternToCloud === 'function') {
+        window.saveInternToCloud(json.data);
+      }
       window.showAdminToast(`Updated status for ${existingRecord ? existingRecord.fullName : id}.`, 'success');
       loadInterns();
     } else {
@@ -1178,6 +1184,9 @@ window.deleteIntern = async function(id, name) {
     const res = await adminFetch(`/api/admin/interns/${encodeURIComponent(id)}`, { method: 'DELETE' });
     const json = await res.json();
     if (res.ok && json.success) {
+      if (typeof window.deleteInternFromCloud === 'function') {
+        window.deleteInternFromCloud(id);
+      }
       window.showAdminToast(`Deleted record for ${name || id}.`, 'success');
       loadInterns();
     } else {
@@ -1755,12 +1764,13 @@ function initConsultationsManager() {
         const json = await res.json();
         if (json.success) {
           modal.classList.remove('open');
+          window.showAdminToast('Consultation status updated.', 'success');
           loadConsultations();
         } else {
-          alert(json.message);
+          window.showAdminToast(json.message || 'Unable to update consultation.', 'error');
         }
       } catch (err) {
-        alert('Error updating consultation inquiry.');
+        window.showAdminToast('Error updating consultation inquiry.', 'error');
       }
     });
   }
@@ -1775,12 +1785,13 @@ function initConsultationsManager() {
         const json = await res.json();
         if (json.success) {
           modal.classList.remove('open');
+          window.showAdminToast(`Removed consultation ${id}.`, 'success');
           loadConsultations();
         } else {
-          alert(json.message);
+          window.showAdminToast(json.message || 'Unable to remove inquiry.', 'error');
         }
       } catch (err) {
-        alert('Error removing inquiry.');
+        window.showAdminToast('Error removing inquiry.', 'error');
       }
     });
   }
@@ -1791,42 +1802,66 @@ async function loadConsultations() {
   if (!tbody) return;
 
   try {
-    const res = await adminFetch('/api/admin/consultations');
+    const res = await adminFetch(`/api/admin/consultations?t=${Date.now()}`, { cache: 'no-store' });
     const json = await res.json();
     if (!json.success) return;
 
-    const subs = (json.submissions || []).map(s => ({
-      ...s,
-      inquiryType: 'STRATEGY',
-      typeLabel: 'Strategy Session'
-    }));
+    const rawSubs = Array.isArray(json.submissions) ? json.submissions : [];
+    const rawEsts = Array.isArray(json.estimates) ? json.estimates : [];
+    const estimateById = new Map();
+    rawEsts.forEach(e => {
+      if (e && e.id) estimateById.set(String(e.id), e);
+    });
 
-    const ests = (json.estimates || []).map(e => ({
-      id: e.id,
-      name: e.contactInfo ? e.contactInfo.name : 'Architecture Client',
-      email: e.contactInfo ? e.contactInfo.email : 'N/A',
-      phone: e.contactInfo ? e.contactInfo.phone : 'Not provided',
-      service: e.projectType ? e.projectType.toUpperCase() : 'Custom Solution',
-      projectScale: `${e.sprints || 2} Sprints (${e.timelineSpeed || 'Standard'})`,
-      timeline: e.squad || 'Agile Squad',
-      message: (e.features && e.features.length) ? `Features requested: ${e.features.join(', ')}. Client notes: ${e.notes || 'None'}` : (e.notes || 'Scope planner submission'),
-      createdAt: e.generatedAt || e.createdAt,
-      status: e.status || 'New',
-      inquiryType: 'ESTIMATOR',
-      typeLabel: 'Scope Planner'
-    }));
+    const mergedById = new Map();
+    rawSubs.forEach(s => {
+      if (!s || !s.id) return;
+      const isPlanner = String(s.id).startsWith('PLAN-') || estimateById.has(String(s.id));
+      const matchedEst = estimateById.get(String(s.id));
+      mergedById.set(String(s.id), {
+        ...s,
+        projectScale: s.projectScale || (matchedEst && matchedEst.architectureComplexity) || 'Flexible / Custom Scope',
+        timeline: s.timeline || (matchedEst && matchedEst.estimatedTimeline) || 'Standard Agile Sprint',
+        inquiryType: isPlanner ? 'ESTIMATOR' : 'STRATEGY',
+        typeLabel: isPlanner ? 'Scope Planner' : 'Strategy Session'
+      });
+    });
 
-    allConsultationsData = [...subs, ...ests];
-    allConsultationsData.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    rawEsts.forEach(e => {
+      if (!e || !e.id || mergedById.has(String(e.id))) return;
+      const features = Array.isArray(e.selectedFeatures) && e.selectedFeatures.length
+        ? e.selectedFeatures
+        : (Array.isArray(e.features) ? e.features : []);
+      mergedById.set(String(e.id), {
+        id: e.id,
+        name: e.contactInfo ? e.contactInfo.name : 'Architecture Client',
+        email: e.contactInfo ? e.contactInfo.email : 'N/A',
+        phone: e.contactInfo ? (e.contactInfo.whatsapp || e.contactInfo.phone || 'Not provided') : (e.whatsapp || 'Not provided'),
+        service: e.projectTitle || e.projectType || 'Custom Solution',
+        projectScale: e.architectureComplexity || `${e.sprints || 2} Sprints (${e.timelineSpeed || 'Standard'})`,
+        timeline: e.estimatedTimeline || e.recommendedSquad || e.squad || 'Agile Squad',
+        message: features.length
+          ? `Capabilities: ${features.join(', ')}. ${e.notes ? 'Notes: ' + e.notes : ''}`
+          : (e.notes || 'Scope planner submission'),
+        createdAt: e.generatedAt || e.createdAt,
+        status: e.status || 'New',
+        adminNotes: e.adminNotes || '',
+        inquiryType: 'ESTIMATOR',
+        typeLabel: 'Scope Planner'
+      });
+    });
+
+    allConsultationsData = Array.from(mergedById.values());
+    allConsultationsData.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
 
     if (window.UzairLocalDB) {
       window.UzairLocalDB.saveConsultations(allConsultationsData);
     }
 
-    // Update KPI counters
+    // Update KPI counters (deduplicated)
     const totalCount = allConsultationsData.length;
-    const stratCount = subs.length;
-    const estCount = ests.length;
+    const stratCount = allConsultationsData.filter(c => c.inquiryType === 'STRATEGY').length;
+    const estCount = allConsultationsData.filter(c => c.inquiryType === 'ESTIMATOR').length;
     const newCount = allConsultationsData.filter(c => (c.status || 'New').toLowerCase() === 'new').length;
     const scheduledCount = allConsultationsData.filter(c => (c.status || '').toLowerCase().includes('schedule') || (c.status || '').toLowerCase().includes('contact')).length;
 
@@ -2098,9 +2133,12 @@ window.updateConsultationStatusInline = async function(id, newStatus) {
       const found = allConsultationsData.find(c => c.id === id);
       if (found) found.status = newStatus;
       filterAndRenderConsultations();
+      window.showAdminToast(`Updated status for ${id}.`, 'success');
+    } else {
+      window.showAdminToast(json.message || 'Failed to update consultation status.', 'error');
     }
   } catch (e) {
-    alert('Failed to update status on server.');
+    window.showAdminToast('Failed to update status on server.', 'error');
   }
 };
 
@@ -2151,19 +2189,20 @@ window.deleteConsultationRow = async function(id) {
     const res = await adminFetch(`/api/admin/consultations/${encodeURIComponent(id)}`, { method: 'DELETE' });
     const json = await res.json();
     if (json.success) {
+      window.showAdminToast(`Removed inquiry ${id}.`, 'success');
       loadConsultations();
     } else {
-      alert(json.message);
+      window.showAdminToast(json.message || 'Unable to delete inquiry.', 'error');
     }
   } catch (err) {
-    alert('Error deleting consultation inquiry.');
+    window.showAdminToast('Error deleting consultation inquiry.', 'error');
   }
 };
 
 // Export Consultations CSV
 function exportConsultationsCsv() {
   if (!filteredConsultations.length) {
-    alert('No consultations to export.');
+    window.showAdminToast('No consultations to export.', 'warning');
     return;
   }
 
@@ -2315,6 +2354,9 @@ function initSettingsManager() {
       if (window.UzairLocalDB) {
         await window.UzairLocalDB.saveSettings(savedSettings);
       }
+      if (typeof window.saveSettingsToCloud === 'function') {
+        window.saveSettingsToCloud(savedSettings);
+      }
       populateAdminSettingsForm(savedSettings);
 
       const statusMsg = savedSettings.registrationActive
@@ -2415,10 +2457,10 @@ function initQrTester() {
       if (!q) return;
 
       try {
-        const res = await fetch(`/api/internship/verify/${encodeURIComponent(q)}`);
+        const res = await fetch(`/api/internship/verify/${encodeURIComponent(q)}?t=${Date.now()}`, { cache: 'no-store' });
         const json = await res.json();
         if (!json.success) {
-          alert('No intern found with ID: ' + q);
+          window.showAdminToast('No intern found with ID: ' + q, 'warning');
           return;
         }
 
@@ -2468,7 +2510,7 @@ function initQrTester() {
 
         previewBox.style.display = 'block';
       } catch (err) {
-        alert('Error generating QR Code.');
+        window.showAdminToast('Error generating QR Code.', 'error');
       }
     });
   }

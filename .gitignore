@@ -6,6 +6,9 @@ yarn-error.log*
 .env
 .env.local
 .env.*.local
+serviceAccountKey.json
+config/serviceAccountKey.json
+firebase-service-account.json
 scratch/
 test-*.html
 admin_test_session.html

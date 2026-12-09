@@ -352,10 +352,16 @@
       btn.innerHTML = '<span>Verifying credentials...</span>';
 
       try {
+        let fbIdToken = null;
+        if (emailOrId.includes('@') && typeof window.syncInternFirebaseAuth === 'function') {
+          fbIdToken = await window.syncInternFirebaseAuth(emailOrId, password, 'login');
+        }
+
         const res = await fetch('/api/intern-portal/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ emailOrId, password })
+          cache: 'no-store',
+          body: JSON.stringify({ emailOrId, password, idToken: fbIdToken || undefined })
         });
         const json = await res.json();
 
@@ -435,6 +441,12 @@
           currentIntern = json.intern;
           if (window.UzairLocalDB) {
             window.UzairLocalDB.saveInternSession(currentIntern, json.token);
+          }
+          if (typeof window.syncInternFirebaseAuth === 'function') {
+            window.syncInternFirebaseAuth(email, password, 'register').catch(() => {});
+          }
+          if (typeof window.saveInternToCloud === 'function' && currentIntern) {
+            window.saveInternToCloud(currentIntern);
           }
           renderAuthenticatedPortal();
         } else {
@@ -625,8 +637,8 @@
   if (btnCopyProfileId) {
     btnCopyProfileId.addEventListener('click', () => {
       if (currentIntern?.id) {
-        navigator.clipboard.writeText(currentIntern.id);
-        alert(`Candidate ID Copied: ${currentIntern.id}`);
+        navigator.clipboard.writeText(currentIntern.id).catch(() => {});
+        showPortalToast(`Candidate ID copied: ${currentIntern.id}`);
       }
     });
   }
@@ -794,10 +806,10 @@
 
     const btnCopyBadge = document.getElementById('btnCopyBadgeLink');
     if (btnCopyBadge) {
-      btnCopyBadge.addEventListener('click', () => {
-        navigator.clipboard.writeText(verifyLink);
-        alert(`Copied official verification link:\n${verifyLink}`);
-      });
+      btnCopyBadge.onclick = () => {
+        navigator.clipboard.writeText(verifyLink).catch(() => {});
+        showPortalToast('Official verification link copied to clipboard.');
+      };
     }
 
     // Render Badge QR Code
@@ -869,7 +881,7 @@
       btnLor.innerHTML = '<span>🔒 Locked Until Program Completion</span>';
       btnLor.onclick = (e) => {
         e.preventDefault();
-        alert(`🔒 Letter of Recommendation Notice:\n\nOfficial Letters of Recommendation are awarded exclusively upon successful completion of your 8-week internship curriculum.\n\n• Candidate: ${currentIntern.fullName}\n• Days Remaining: ${internDays}\n• Target Completion: ${currentIntern.completionDate}`);
+        showPortalToast(`Letter of Recommendation unlocks upon completing your 8-week curriculum (${internDays} days remaining, target ${currentIntern.completionDate}).`);
       };
     }
 
@@ -898,7 +910,7 @@
       btnCert.innerHTML = '<span>🔒 Locked Until Program Completion</span>';
       btnCert.onclick = (e) => {
         e.preventDefault();
-        alert(`🔒 Certificate of Completion Notice:\n\nOfficial graduation certificates are unlocked exclusively upon completing your full 8-week duration.\n\n• Days Remaining: ${internDays}\n• Target Date: ${currentIntern.completionDate}`);
+        showPortalToast(`Certificate of Completion unlocks upon completing your 8-week duration (${internDays} days remaining, target ${currentIntern.completionDate}).`);
       };
     }
 
@@ -930,7 +942,7 @@
       btnExp.innerHTML = '<span>🔒 Locked Until 6th Month Completion</span>';
       btnExp.onclick = (e) => {
         e.preventDefault();
-        alert(`🔒 6-Month Experience Letter Notice:\n\nExperience letters substantiate 6-month software engineering contributions and unlock automatically upon completing your 6-month duration.\n\n• Days Remaining: ${internDays || 180}\n• Target Completion: ${currentIntern.completionDate || '6 Months'}`);
+        showPortalToast(`6-Month Experience Letter unlocks upon completing your 6-month fellowship (${internDays || 180} days remaining).`);
       };
     } else {
       // 2-Month sprint track - not enrolled in 6-month fellowship
@@ -942,7 +954,7 @@
       btnExp.innerHTML = '<span>🔒 Enrolled in 2-Month Sprint Track</span>';
       btnExp.onclick = (e) => {
         e.preventDefault();
-        alert('🔒 Experience Letter Notice:\n\nYou are enrolled in the 2-Month Sprint Track.\n\nOfficial Experience Letters are awarded exclusively to candidates enrolled in the 6-Month Fellowship Track after completing their full 6-month tenure.\n\nYour 2-Month credentials include:\n• Official Offer Letter (Ready)\n• Certificate of Completion (Unlocks upon completion)\n• Letter of Recommendation (Unlocks upon completion)');
+        showPortalToast('Experience Letters are reserved for the 6-Month Fellowship Track. Your 2-Month track includes Offer Letter, Certificate, and LOR.');
       };
     }
   }
@@ -991,11 +1003,15 @@
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`
           },
+          cache: 'no-store',
           body: JSON.stringify({ newEmail })
         });
         const json = await res.json();
         if (res.ok && json.success) {
           currentIntern = json.intern;
+          if (typeof window.saveInternToCloud === 'function' && currentIntern) {
+            window.saveInternToCloud(currentIntern);
+          }
           populateSettingsView();
           document.getElementById('inputNewEmail').value = '';
           showSettingsAlert('Email address successfully updated!', 'success');
@@ -1022,6 +1038,7 @@
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`
           },
+          cache: 'no-store',
           body: JSON.stringify({ currentPassword, newPassword })
         });
         const json = await res.json();
@@ -1060,7 +1077,7 @@
     try {
       const domainQuery = encodeURIComponent(currentIntern.domain || '');
       const durationQuery = encodeURIComponent(currentIntern.trackDuration || currentIntern.duration || '');
-      const res = await fetch(`/api/intern-portal/curriculum?domain=${domainQuery}&duration=${durationQuery}`);
+      const res = await fetch(`/api/intern-portal/curriculum?domain=${domainQuery}&duration=${durationQuery}&t=${Date.now()}`, { cache: 'no-store' });
       const json = await res.json();
       if (json && json.success && json.curriculum) {
         currentCurriculum = json.curriculum;
@@ -1903,6 +1920,7 @@
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
+        cache: 'no-store',
         body: JSON.stringify({
           taskId,
           weekNumber,
@@ -1914,19 +1932,37 @@
       const json = await res.json();
       if (res.ok && json.success) {
         if (json.intern) currentIntern = json.intern;
+        if (window.UzairLocalDB && currentIntern) {
+          window.UzairLocalDB.saveInternSession(currentIntern, token);
+        }
+        if (typeof window.saveInternToCloud === 'function' && currentIntern) {
+          window.saveInternToCloud(currentIntern);
+        }
         renderCurriculumWeeks(currentCurriculum.weeks);
         populateDocumentVault();
         
-        // Update metric values in dashboard
+        // Dynamically update dashboard metrics & progress bar
+        const totalWeeks = Array.isArray(currentCurriculum?.weeks) && currentCurriculum.weeks.length ? currentCurriculum.weeks.length : 8;
+        const totalTasks = Array.isArray(currentCurriculum?.weeks)
+          ? currentCurriculum.weeks.reduce((sum, w) => sum + (Array.isArray(w.tasks) ? w.tasks.length : 2), 0)
+          : 16;
         const currentWeekNum = currentIntern.tasksProgress ? currentIntern.tasksProgress.currentWeek : 1;
-        document.getElementById('statCurriculumWeek').textContent = currentIntern.isCompleted ? 'Week 8 / 8' : `Week ${currentWeekNum} / 8`;
-        const completedCount = currentIntern.tasksProgress.completedTasks ? currentIntern.tasksProgress.completedTasks.length : 0;
-        document.getElementById('statTasksCount').textContent = `${completedCount} / 16`;
+        const weekEl = document.getElementById('statCurriculumWeek');
+        if (weekEl) weekEl.textContent = currentIntern.isCompleted ? `Week ${totalWeeks} / ${totalWeeks}` : `Week ${currentWeekNum} / ${totalWeeks}`;
+        const completedCount = currentIntern.tasksProgress?.completedTasks ? currentIntern.tasksProgress.completedTasks.length : 0;
+        const countEl = document.getElementById('statTasksCount');
+        if (countEl) countEl.textContent = `${completedCount} / ${totalTasks}`;
+        const pctVal = currentIntern.isCompleted ? 100 : Math.min(100, Math.round((completedCount / Math.max(1, totalTasks)) * 100));
+        const pctEl = document.getElementById('statProgressPct');
+        const barEl = document.getElementById('statProgressBar');
+        if (pctEl) pctEl.textContent = `${pctVal}%`;
+        if (barEl) barEl.style.width = `${Math.max(5, pctVal)}%`;
+        showPortalToast('Task progress saved successfully.');
       } else {
-        alert(json.message || 'Error updating task progress.');
+        showPortalToast(json.message || 'Error updating task progress.');
       }
     } catch (err) {
-      alert('Network error updating task. Please retry.');
+      showPortalToast('Network error updating task. Please retry.');
     }
   }
 
@@ -1944,8 +1980,9 @@
     updateInternNetworkStatus(true);
     const token = localStorage.getItem(TOKEN_KEY);
     if (token) {
-      fetch('/api/intern-portal/me', {
-        headers: { 'Authorization': `Bearer ${token}` }
+      fetch(`/api/intern-portal/me?t=${Date.now()}`, {
+        headers: { 'Authorization': `Bearer ${token}` },
+        cache: 'no-store'
       }).then(r => r.json()).then(j => {
         if (j.success && j.intern) {
           currentIntern = j.intern;
@@ -1981,8 +2018,9 @@
 
       // Then verify / refresh with backend
       try {
-        const res = await fetch('/api/intern-portal/me', {
-          headers: { 'Authorization': `Bearer ${token}` }
+        const res = await fetch(`/api/intern-portal/me?t=${Date.now()}`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+          cache: 'no-store'
         });
         const json = await res.json();
         if (res.ok && json.success && json.intern) {
@@ -1993,9 +2031,14 @@
           renderAuthenticatedPortal();
           updateInternNetworkStatus(true);
           return;
-        } else if (!restored) {
+        } else if (res.status === 401 || res.status === 404) {
           // Token definitively expired / rejected by server
           localStorage.removeItem(TOKEN_KEY);
+          if (window.UzairLocalDB) {
+            await window.UzairLocalDB.clearInternSession();
+          }
+          currentIntern = null;
+          restored = false;
         }
       } catch (e) {
         console.warn('[Intern Portal] Network offline during token check:', e);

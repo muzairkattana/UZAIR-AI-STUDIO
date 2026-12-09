@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --test tests/home-helpers.test.js tests/settings-utils.test.js tests/site-helpers.test.js tests/storage-engine.test.js tests/intern-utils.test.js",
+    "test": "node --test tests/home-helpers.test.js tests/settings-utils.test.js tests/site-helpers.test.js tests/storage-engine.test.js tests/intern-utils.test.js tests/firebase-config.test.js tests/auth-tokens.test.js",
     "dev": "PORT=3000 node server.js",
     "start": "node server.js",
     "build": "echo Build completed"
@@ -17,6 +17,7 @@
     "cors": "^2.8.6",
     "dotenv": "^18.0.9",
     "express": "^5.3.0",
+    "firebase": "^13.4.0",
     "firebase-admin": "^14.5.0",
     "jpeg-js": "^0.4.4",
     "multer": "^2.5.0",

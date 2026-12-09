@@ -253,7 +253,13 @@ function showLockModal(lockInfo) {
 async function initExperienceLetter() {
   if (queryId) {
     try {
-      const res = await fetch('/api/internship/experience-letter/' + encodeURIComponent(queryId));
+      const headers = {};
+      const adminToken = localStorage.getItem('uzair_admin_token') || sessionStorage.getItem('uzair_admin_token');
+      if (adminToken) headers['Authorization'] = `Bearer ${adminToken}`;
+      const res = await fetch('/api/internship/experience-letter/' + encodeURIComponent(queryId) + '?t=' + Date.now(), {
+        headers,
+        cache: 'no-store'
+      });
       if (res.status === 403) {
         const lockInfo = await res.json();
         showLockModal(lockInfo);

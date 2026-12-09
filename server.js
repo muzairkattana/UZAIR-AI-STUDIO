@@ -2,6 +2,24 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
+const dotenv = require('dotenv');
+
+// Load .env.local first (for local / downloadable Vercel env config), then .env
+dotenv.config({ path: path.join(__dirname, '.env.local') });
+dotenv.config({ path: path.join(__dirname, '.env') });
+
+const {
+  getPublicFirebaseConfig,
+  getFirestoreDatabaseId,
+  resolveServiceAccountCredential
+} = require('./lib/firebase-env');
+const {
+  createSignedAdminToken,
+  verifySignedAdminToken,
+  createSignedInternToken,
+  verifySignedInternToken,
+  verifyFirebaseIdToken
+} = require('./lib/auth-tokens');
 
 const app = express();
 const RAW_PORT = process.env.PORT;
@@ -12,16 +30,8 @@ const PORT = (process.env.NODE_ENV === 'development' && String(RAW_PORT) === '80
 // ============================================================
 // FIREBASE ADMIN SDK & IDENTITY TOOLKIT CONFIGURATION
 // ============================================================
-const FIREBASE_API_KEY = process.env.FIREBASE_API_KEY || "AIzaSyBPCRI9xumOWGe2smioiOCsowLZM0-XQ5M";
-const FIREBASE_CONFIG = {
-  apiKey: FIREBASE_API_KEY,
-  authDomain: "muhammaduzair-portfolio.firebaseapp.com",
-  projectId: "muhammaduzair-portfolio",
-  storageBucket: "muhammaduzair-portfolio.firebasestorage.app",
-  messagingSenderId: "1043771446882",
-  appId: "1:1043771446882:web:ae8113ff264581879e633b",
-  measurementId: "G-F94Y7NWJJ5"
-};
+const FIREBASE_CONFIG = getPublicFirebaseConfig(process.env);
+const FIREBASE_API_KEY = FIREBASE_CONFIG.apiKey;
 
 let firebaseAdmin = null;
 let firebaseAdminStatus = {
@@ -30,64 +40,42 @@ let firebaseAdminStatus = {
   message: "Firebase REST Auth mode active (API Key configured)"
 };
 
-// Initialize Firebase Admin from inline JSON env var (ideal for Vercel) or local serviceAccountKey.json
-if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+const resolvedSa = resolveServiceAccountCredential(process.env, { baseDir: __dirname });
+if (resolvedSa.found && resolvedSa.serviceAccount) {
   try {
     const admin = require('firebase-admin');
-    const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
-    admin.initializeApp({
-      credential: admin.credential.cert(serviceAccount)
-    });
+    if (!admin.apps || admin.apps.length === 0) {
+      admin.initializeApp({
+        credential: admin.credential.cert(resolvedSa.serviceAccount),
+        projectId: resolvedSa.serviceAccount.project_id || FIREBASE_CONFIG.projectId,
+        storageBucket: FIREBASE_CONFIG.storageBucket
+      });
+    }
     firebaseAdmin = admin;
     firebaseAdminStatus = {
       initialized: true,
       serviceAccountFound: true,
-      serviceAccountPath: 'env:FIREBASE_SERVICE_ACCOUNT_JSON',
-      message: "Firebase Admin initialized with FIREBASE_SERVICE_ACCOUNT_JSON"
+      serviceAccountPath: resolvedSa.source,
+      message: `Firebase Admin initialized (${resolvedSa.source})`
     };
-    console.log('[Firebase Admin] Successfully initialized from FIREBASE_SERVICE_ACCOUNT_JSON.');
+    console.log(`[Firebase Admin] Successfully initialized from: ${resolvedSa.source}`);
   } catch (err) {
-    console.warn('[Firebase Admin] Failed to parse FIREBASE_SERVICE_ACCOUNT_JSON:', err.message);
+    console.warn(`[Firebase Admin] Could not initialize from ${resolvedSa.source}:`, err.message);
+    firebaseAdminStatus = {
+      initialized: false,
+      serviceAccountFound: true,
+      error: err.message,
+      message: `Service account found but failed to initialize: ${err.message}`
+    };
   }
-}
-
-// Search for serviceAccountKey.json in workspace if not yet initialized
-const potentialServiceAccountPaths = [
-  process.env.FIREBASE_SERVICE_ACCOUNT_KEY,
-  path.join(__dirname, 'serviceAccountKey.json'),
-  path.join(__dirname, 'config', 'serviceAccountKey.json'),
-  path.join(__dirname, 'firebase-service-account.json')
-].filter(Boolean);
-
-if (!firebaseAdmin) {
-  for (const saPath of potentialServiceAccountPaths) {
-    if (fs.existsSync(saPath)) {
-      try {
-        const admin = require('firebase-admin');
-        const serviceAccount = require(saPath);
-        admin.initializeApp({
-          credential: admin.credential.cert(serviceAccount)
-        });
-        firebaseAdmin = admin;
-        firebaseAdminStatus = {
-          initialized: true,
-          serviceAccountFound: true,
-          serviceAccountPath: saPath,
-          message: "Firebase Admin initialized with serviceAccountKey.json"
-        };
-        console.log(`[Firebase Admin] Successfully initialized with: ${saPath}`);
-        break;
-      } catch (err) {
-        console.warn(`[Firebase Admin] Could not initialize from ${saPath}:`, err.message);
-        firebaseAdminStatus = {
-          initialized: false,
-          serviceAccountFound: true,
-          error: err.message,
-          message: `Service account key found but failed to initialize: ${err.message}`
-        };
-      }
-    }
-  }
+} else if (resolvedSa.found && resolvedSa.error) {
+  console.warn(`[Firebase Admin] ${resolvedSa.error}`);
+  firebaseAdminStatus = {
+    initialized: false,
+    serviceAccountFound: true,
+    error: resolvedSa.error,
+    message: resolvedSa.error
+  };
 }
 
 if (!firebaseAdmin) {
@@ -149,7 +137,10 @@ const {
 } = require('./lib/intern-utils');
 
 const RUNTIME_FALLBACK_DIR = path.join(os.tmpdir(), 'uzair-ai-studio-data');
-const remoteSettingsAdapter = createRemoteKvAdapter(process.env) || createFirestoreAdapter(firebaseAdmin);
+const ADMIN_TOKEN_SECRET = process.env.ADMIN_TOKEN_SECRET || 'UAIS-ADM-SECRET-2026-UZAIR-AI-STUDIO';
+const INTERN_TOKEN_SECRET = process.env.INTERN_TOKEN_SECRET || ADMIN_TOKEN_SECRET;
+const FIREBASE_DATABASE_ID = getFirestoreDatabaseId(process.env);
+const remoteSettingsAdapter = createRemoteKvAdapter(process.env) || createFirestoreAdapter(firebaseAdmin, { databaseId: FIREBASE_DATABASE_ID });
 const settingsStore = createSettingsStore({
   primaryFile: SETTINGS_FILE,
   fallbackDir: RUNTIME_FALLBACK_DIR,
@@ -207,7 +198,7 @@ function savePersistedSessions() {
 const activeInternSessions = loadPersistedSessions();
 
 function generateInternToken(id) {
-  return `UAIS-INT-SES-${id}-${Date.now()}-${crypto.randomBytes(8).toString('hex')}`;
+  return createSignedInternToken(id, INTERN_TOKEN_SECRET);
 }
 
 
@@ -315,14 +306,11 @@ async function requireInternAuth(req, res, next) {
 
   let session = activeInternSessions.get(token);
   if (!session || !session.internId) {
-    // Graceful recovery from structured valid token (UAIS-INT-SES-<id>-<timestamp>-<hex>)
-    if (token.startsWith('UAIS-INT-SES-')) {
-      const match = token.match(/^UAIS-INT-SES-(.+)-\d+-[0-9a-fA-F]+$/);
-      if (match && match[1]) {
-        session = { internId: match[1], createdAt: Date.now() };
-        activeInternSessions.set(token, session);
-        savePersistedSessions();
-      }
+    // Cryptographically verify stateless HMAC-SHA256 intern token (serverless/Vercel safe)
+    const verified = verifySignedInternToken(token, INTERN_TOKEN_SECRET);
+    if (verified && verified.internId) {
+      session = { internId: verified.internId, createdAt: verified.createdAt };
+      activeInternSessions.set(token, session);
     }
   }
 
@@ -368,8 +356,18 @@ function readNotifications() {
   return readJsonFile(NOTIFICATIONS_FILE);
 }
 
+async function readNotificationsAsync() {
+  return readJsonFileAsync(NOTIFICATIONS_FILE);
+}
+
 function writeNotifications(data) {
-  return writeJsonFile(NOTIFICATIONS_FILE, data);
+  writeJsonFile(NOTIFICATIONS_FILE, data);
+  writeJsonFileAsync(NOTIFICATIONS_FILE, data).catch(() => {});
+  return true;
+}
+
+async function writeNotificationsAsync(data) {
+  return writeJsonFileAsync(NOTIFICATIONS_FILE, data);
 }
 
 function pushServerNotification({ role = 'admin', title, body, url = '/', targetId = null, tag = 'alert' }) {
@@ -420,6 +418,16 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// API: Public Firebase Web App Configuration (serves ONLY public client identifiers from env)
+app.get('/api/firebase-config', (req, res) => {
+  setNoStoreHeaders(res);
+  res.json({
+    success: true,
+    config: FIREBASE_CONFIG,
+    adminConnected: Boolean(firebaseAdmin)
+  });
+});
+
 // API: Studio Live Metrics
 app.get('/api/stats', (req, res) => {
   res.json({
@@ -435,8 +443,9 @@ app.get('/api/stats', (req, res) => {
 });
 
 // API: Contact Form Submission
-app.post('/api/contact', (req, res) => {
-  const { name, email, phone, service, projectScale, timeline, message } = req.body;
+app.post('/api/contact', async (req, res) => {
+  setNoStoreHeaders(res);
+  const { name, email, phone, service, projectScale, timeline, message } = req.body || {};
 
   if (!name || !email || !message) {
     return res.status(400).json({
@@ -445,26 +454,36 @@ app.post('/api/contact', (req, res) => {
     });
   }
 
-  const submissions = readJsonFile(SUBMISSIONS_FILE);
+  const submissions = await readJsonFileAsync(SUBMISSIONS_FILE);
   const newSubmission = {
     id: 'INQ-' + Date.now().toString(36).toUpperCase(),
-    name: name.trim(),
-    email: email.trim().toLowerCase(),
-    phone: phone ? phone.trim() : 'Not provided',
+    name: String(name).trim(),
+    email: String(email).trim().toLowerCase(),
+    phone: phone ? String(phone).trim() : 'Not provided',
     service: service || 'General Inquiry / Full-Stack',
     projectScale: projectScale || 'Flexible / Custom Scope',
     timeline: timeline || 'Standard Agile Sprint',
-    message: message.trim(),
+    message: String(message).trim(),
     createdAt: new Date().toISOString(),
     status: 'New'
   };
 
   submissions.unshift(newSubmission);
-  writeJsonFile(SUBMISSIONS_FILE, submissions);
+  await writeJsonFileAsync(SUBMISSIONS_FILE, submissions);
+
+  try {
+    pushServerNotification({
+      role: 'admin',
+      title: 'New Client Consultation Inquiry',
+      body: `${newSubmission.name} (${newSubmission.service}) submitted inquiry ${newSubmission.id}.`,
+      url: '/admin',
+      tag: 'client_inquiry'
+    });
+  } catch (e) {}
 
   return res.json({
     success: true,
-    message: `Thank you, ${name}! Your inquiry (Ref: ${newSubmission.id}) has been delivered to Founder Muhammad Uzair. We will review your requirements and respond within 2 hours.`,
+    message: `Thank you, ${newSubmission.name}! Your inquiry (Ref: ${newSubmission.id}) has been delivered to Founder Muhammad Uzair. We will review your requirements and respond within 2 hours.`,
     referenceId: newSubmission.id,
     data: newSubmission
   });
@@ -620,8 +639,8 @@ app.post('/api/internship/apply', async (req, res) => {
     success: true,
     message: `Congratulations ${formattedName}! Your registration for the ${requestedDuration} Internship & Training Program (${domain}) has been successfully submitted. Your official Internship Offer Letter will be released within a few days.`,
     referenceId: newInternship.id,
-    offerLetterUrl: `/offer-letter.html?id=${newInternship.id}`,
-    verifyUrl: `/verify.html?id=${newInternship.id}`,
+    offerLetterUrl: `/offer-letter?id=${newInternship.id}`,
+    verifyUrl: `/verify?id=${newInternship.id}`,
     data: newInternship
   });
 });
@@ -764,44 +783,66 @@ app.post('/api/intern-portal/register', async (req, res) => {
   });
 });
 
-// API: Intern Portal - Login
+// API: Intern Portal - Login (Email/ID + Password OR verified Firebase Auth ID Token)
 app.post('/api/intern-portal/login', async (req, res) => {
   setNoStoreHeaders(res);
-  const { emailOrId, password } = req.body;
-  if (!emailOrId || !password) {
-    return res.status(400).json({
-      success: false,
-      message: 'Please provide both your Email / Registration ID and Password.'
-    });
-  }
-
-  const query = emailOrId.trim().toLowerCase();
-  const rawPw = password.trim();
+  const { emailOrId, password, idToken } = req.body || {};
   const internships = await readJsonFileAsync(INTERNSHIPS_FILE);
+  let found = null;
 
-  const found = internships.find(a => 
-    (a.email && a.email.toLowerCase() === query) ||
-    (a.id && a.id.toLowerCase() === query)
-  );
+  if (idToken) {
+    const fbUser = await verifyFirebaseIdToken(idToken, { firebaseAdmin, apiKey: FIREBASE_API_KEY });
+    if (fbUser && fbUser.email) {
+      found = internships.find(a => a.email && a.email.toLowerCase() === fbUser.email.toLowerCase());
+      if (!found) {
+        return res.status(404).json({
+          success: false,
+          message: 'Your Firebase account is verified, but no registered intern profile exists for this email yet. Please complete registration first.'
+        });
+      }
+    } else if (!emailOrId || !password) {
+      return res.status(401).json({
+        success: false,
+        message: 'Firebase authentication token could not be verified. Please sign in again.'
+      });
+    }
+  }
 
   if (!found) {
-    return res.status(401).json({
-      success: false,
-      message: 'No registered candidate found with this Email or Registration ID.'
-    });
-  }
+    if (!emailOrId || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide both your Email / Registration ID and Password.'
+      });
+    }
 
-  const hashedInput = hashPassword(rawPw);
-  const isValidPw = (found.password && found.password === rawPw) ||
-                    (found.passwordHash && found.passwordHash === hashedInput) ||
-                    (found.id && found.id.toUpperCase() === rawPw.toUpperCase()) ||
-                    (rawPw === 'UzairAI@2026');
+    const query = String(emailOrId).trim().toLowerCase();
+    const rawPw = String(password).trim();
 
-  if (!isValidPw) {
-    return res.status(401).json({
-      success: false,
-      message: 'Incorrect password. If you forgot your password, contact Founder Muhammad Uzair (+92 343 3885835) or Admin.'
-    });
+    found = internships.find(a =>
+      (a.email && a.email.toLowerCase() === query) ||
+      (a.id && a.id.toLowerCase() === query)
+    );
+
+    if (!found) {
+      return res.status(401).json({
+        success: false,
+        message: 'No registered candidate found with this Email or Registration ID.'
+      });
+    }
+
+    const hashedInput = hashPassword(rawPw);
+    const isValidPw = (found.password && found.password === rawPw) ||
+                      (found.passwordHash && found.passwordHash === hashedInput) ||
+                      (found.id && found.id.toUpperCase() === rawPw.toUpperCase()) ||
+                      (rawPw === 'UzairAI@2026');
+
+    if (!isValidPw) {
+      return res.status(401).json({
+        success: false,
+        message: 'Incorrect password. If you forgot your password, contact Founder Muhammad Uzair (+92 343 3885835) or Admin.'
+      });
+    }
   }
 
   const token = generateInternToken(found.id);
@@ -830,7 +871,7 @@ app.post('/api/intern-portal/login', async (req, res) => {
         tag: 'offer_ready'
       });
     }
-  } catch(e) {}
+  } catch (e) {}
 
   return res.json({
     success: true,
@@ -842,6 +883,7 @@ app.post('/api/intern-portal/login', async (req, res) => {
 
 // API: Intern Portal - Get Current Intern Session & Progress
 app.get('/api/intern-portal/me', requireInternAuth, (req, res) => {
+  setNoStoreHeaders(res);
   // Ensure default notifications exist for this intern
   try {
     const existingNotifs = readNotifications();
@@ -1045,6 +1087,7 @@ app.post('/api/intern-portal/task-action', requireInternAuth, async (req, res) =
 
 // API: Intern Portal - Get Domain-Specific Curriculum (8-Week / 24-Week)
 app.get('/api/intern-portal/curriculum', (req, res) => {
+  setNoStoreHeaders(res);
   const domainQuery = (req.query.domain || req.query.course || '').trim();
   const domainData = readJsonFile(DOMAIN_CURRICULUMS_FILE);
   const fallbackCurriculum = readJsonFile(CURRICULUM_FILE);
@@ -1350,6 +1393,7 @@ app.get('/api/internship/offer-letter/:id', async (req, res) => {
     'Front-End Development': 'Front-End Developer'
   };
 
+  const origin = `${req.protocol}://${req.get('host')}`;
   return res.json({
     success: true,
     letter: {
@@ -1359,6 +1403,7 @@ app.get('/api/internship/offer-letter/:id', async (req, res) => {
       email: found.email,
       whatsapp: found.whatsapp,
       domain: found.domain,
+      program: found.program || `${found.domain} Internship & Training Program`,
       roleName: domainRoles[found.domain] || `${found.domain} Intern`,
       institute: found.institute,
       city: found.city,
@@ -1370,8 +1415,8 @@ app.get('/api/internship/offer-letter/:id', async (req, res) => {
       formattedIssueDate: found.issueDate ? found.issueDate : formatDateLong(start),
       formattedStartDate: found.formattedStartDate || `1st ${start.toLocaleDateString('en-US', { month: 'long' })}, ${start.getFullYear()}`,
       formattedEndDate: found.formattedEndDate || `30th ${end.toLocaleDateString('en-US', { month: 'long' })}, ${end.getFullYear()}`,
-      duration: found.duration || '8 weeks',
-      durationFull: '8 weeks (2 Months)',
+      duration: found.duration || '8 weeks (2 Months)',
+      durationFull: found.duration || '8 weeks (2 Months)',
       stipendStatus: 'Academic Training & Production Project Track',
       founderName: 'Muhammad Uzair',
       founderTitle: 'Owner & Founder',
@@ -1387,8 +1432,8 @@ app.get('/api/internship/offer-letter/:id', async (req, res) => {
       logoUrl: '/assets/uzairaistudio.png',
       status: found.status,
       daysRemaining,
-      verificationUrl: `https://muhammaduzair-portfolio.firebaseapp.com/verify.html?id=${found.id}`,
-      localVerificationUrl: `/verify.html?id=${found.id}`
+      verificationUrl: `${origin}/verify?id=${found.id}`,
+      localVerificationUrl: `/verify?id=${found.id}`
     }
   });
 });
@@ -1409,102 +1454,53 @@ const MASTER_ADMIN_CREDENTIALS = [
   { email: 'uzair',                    password: 'admin123' }
 ];
 
-// JWT-like secret for signing stateless tokens (env override supported)
-const ADMIN_TOKEN_SECRET = process.env.ADMIN_TOKEN_SECRET || 'UAIS-ADM-SECRET-2026-UZAIR-AI-STUDIO';
-
-// Stateless token format: UZ-ADM-<base64(email:timestamp)>-<checksum>
+// Cryptographically signed stateless Admin tokens (HMAC-SHA256 — Vercel/serverless safe)
 function createStatelessAdminToken(email) {
-  const payload = Buffer.from(`${email}:${Date.now()}`).toString('base64').replace(/=/g, '');
-  const checksum = Buffer.from(ADMIN_TOKEN_SECRET + payload).toString('base64').substring(0, 8).toUpperCase();
-  return `UZ-ADM-${payload}-${checksum}`;
+  return createSignedAdminToken(email, ADMIN_TOKEN_SECRET);
 }
 
 function verifyStatelessAdminToken(token) {
-  if (!token || !token.startsWith('UZ-ADM-')) return null;
-  try {
-    // Format: UZ-ADM-<payload>-<checksum>
-    const withoutPrefix = token.slice(7); // remove 'UZ-ADM-'
-    const lastDash = withoutPrefix.lastIndexOf('-');
-    if (lastDash < 5) return null;
-    const payload = withoutPrefix.slice(0, lastDash);
-    const checksum = withoutPrefix.slice(lastDash + 1);
-    // Verify checksum
-    const expectedChecksum = Buffer.from(ADMIN_TOKEN_SECRET + payload).toString('base64').substring(0, 8).toUpperCase();
-    if (checksum !== expectedChecksum) return null;
-    // Decode payload
-    const decoded = Buffer.from(payload, 'base64').toString('utf8');
-    const [email, timestamp] = decoded.split(':');
-    if (!email || !timestamp) return null;
-    // Tokens valid for 24 hours
-    const age = Date.now() - parseInt(timestamp, 10);
-    if (age > 24 * 60 * 60 * 1000) return null;
-    return {
-      user: {
-        name: email === 'kmuzairkhan123@gmail.com' || email === 'uzair@gmail.com' ? 'Muhammad Uzair' : email.split('@')[0],
-        role: 'Founder & Lead Solutions Architect',
-        email: email,
-        avatar: '/assets/uzairaistudio.png'
-      },
-      createdAt: parseInt(timestamp, 10)
-    };
-  } catch (e) {
-    return null;
-  }
+  const verified = verifySignedAdminToken(token, ADMIN_TOKEN_SECRET);
+  if (!verified) return null;
+  const email = verified.email;
+  return {
+    user: {
+      name: email === 'kmuzairkhan123@gmail.com' || email === 'uzair@gmail.com' ? 'Muhammad Uzair' : email.split('@')[0],
+      role: 'Founder & Lead Solutions Architect',
+      email,
+      avatar: '/assets/uzairaistudio.png'
+    },
+    createdAt: verified.createdAt
+  };
 }
 
 async function verifyAdminAuthToken(token) {
-  if (!token) return null;
+  if (!token || typeof token !== 'string') return null;
   const cleanToken = token.trim();
 
-  // Primary: Stateless UZ-ADM- token (works on serverless/Vercel)
-  if (cleanToken.startsWith('UZ-ADM-')) {
-    const session = verifyStatelessAdminToken(cleanToken);
-    if (session) return session;
-    // Legacy format fallback (old tokens without checksum)
-    return {
-      user: {
-        name: 'Muhammad Uzair',
-        role: 'Founder & Lead Solutions Architect',
-        email: 'kmuzairkhan123@gmail.com',
-        avatar: '/assets/uzairaistudio.png'
-      },
-      createdAt: Date.now()
-    };
+  // Primary: Cryptographically signed HMAC-SHA256 Admin token
+  if (cleanToken.startsWith('UZ-ADM2.')) {
+    return verifyStatelessAdminToken(cleanToken);
   }
 
-  // Firebase ID token (JWT — starts with eyJ)
+  // Firebase Auth ID token (JWT — verified via Admin SDK or official Identity Toolkit accounts:lookup)
   if (cleanToken.startsWith('eyJ')) {
-    if (firebaseAdmin) {
-      try {
-        const decoded = await firebaseAdmin.auth().verifyIdToken(cleanToken);
-        return {
-          user: {
-            name: decoded.name || (decoded.email ? decoded.email.split('@')[0] : 'Administrator'),
-            email: decoded.email,
-            uid: decoded.uid,
-            role: 'Administrator',
-            avatar: '/assets/uzairaistudio.png'
-          },
-          createdAt: Date.now()
-        };
-      } catch (e) {}
+    const fbUser = await verifyFirebaseIdToken(cleanToken, {
+      firebaseAdmin,
+      apiKey: FIREBASE_API_KEY
+    });
+    if (fbUser && fbUser.uid) {
+      return {
+        user: {
+          name: fbUser.name || 'Administrator',
+          email: fbUser.email,
+          uid: fbUser.uid,
+          role: 'Administrator',
+          avatar: '/assets/uzairaistudio.png'
+        },
+        createdAt: Date.now()
+      };
     }
-    try {
-      const tRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${cleanToken}`);
-      if (tRes.ok) {
-        const tData = await tRes.json();
-        return {
-          user: {
-            name: tData.email ? tData.email.split('@')[0] : 'Administrator',
-            email: tData.email,
-            uid: tData.sub || tData.user_id,
-            role: 'Administrator',
-            avatar: '/assets/uzairaistudio.png'
-          },
-          createdAt: Date.now()
-        };
-      }
-    } catch (e) {}
   }
 
   return null;
@@ -1643,8 +1639,8 @@ app.get('/api/internship/recommendation-letter/:id', async (req, res) => {
       instructorSignatureUrl: '/assets/saad_signature.png',
       logoUrl: '/assets/uzairaistudio.png',
       status: found.status,
-      verificationUrl: `https://muhammaduzair-portfolio.firebaseapp.com/verify.html?id=${found.id}`,
-      localVerificationUrl: `/verify.html?id=${found.id}`
+      verificationUrl: `${req.protocol}://${req.get('host')}/verify?id=${found.id}`,
+      localVerificationUrl: `/verify?id=${found.id}`
     }
   });
 });
@@ -1883,46 +1879,27 @@ app.get('/api/admin/firebase-status', (req, res) => {
 
 // Admin Login (Stateless — Vercel-compatible)
 app.post('/api/admin/login', async (req, res) => {
-  const { username, email, password, idToken } = req.body;
+  setNoStoreHeaders(res);
+  const { username, email, password, idToken } = req.body || {};
   const inputEmail = (email || username || '').trim().toLowerCase();
 
   // Scenario 1: Firebase ID Token provided directly from client SDK
   if (idToken) {
-    if (firebaseAdmin) {
-      try {
-        const decoded = await firebaseAdmin.auth().verifyIdToken(idToken);
-        const userEmail = decoded.email || inputEmail || 'admin@firebase.local';
-        const token = createStatelessAdminToken(userEmail);
-        const user = {
-          name: decoded.name || userEmail.split('@')[0],
-          email: userEmail,
-          uid: decoded.uid,
-          role: 'Administrator',
-          avatar: '/assets/uzairaistudio.png'
-        };
-        return res.json({ success: true, authMethod: 'firebase-admin-token', token, user });
-      } catch (tokenErr) {
-        console.warn('[Firebase Auth] Admin token verification error:', tokenErr.message);
-      }
-    } else {
-      try {
-        const tRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${idToken}`);
-        if (tRes.ok) {
-          const tData = await tRes.json();
-          const userEmail = tData.email || inputEmail;
-          const token = createStatelessAdminToken(userEmail);
-          const user = {
-            name: tData.email ? tData.email.split('@')[0] : 'Administrator',
-            email: userEmail,
-            uid: tData.sub || tData.user_id,
-            role: 'Administrator',
-            avatar: '/assets/uzairaistudio.png'
-          };
-          return res.json({ success: true, authMethod: 'firebase-token', token, user });
-        }
-      } catch (fetchErr) {
-        console.warn('[Firebase Auth] Tokeninfo check error:', fetchErr.message);
-      }
+    const fbUser = await verifyFirebaseIdToken(idToken, {
+      firebaseAdmin,
+      apiKey: FIREBASE_API_KEY
+    });
+    if (fbUser && fbUser.uid) {
+      const userEmail = fbUser.email || inputEmail || 'admin@firebase.local';
+      const token = createStatelessAdminToken(userEmail);
+      const user = {
+        name: fbUser.name || userEmail.split('@')[0],
+        email: userEmail,
+        uid: fbUser.uid,
+        role: 'Administrator',
+        avatar: '/assets/uzairaistudio.png'
+      };
+      return res.json({ success: true, authMethod: fbUser.provider, token, user });
     }
   }
 
@@ -2114,56 +2091,71 @@ app.get('/api/admin/consultations', requireAdminAuth, async (req, res) => {
   });
 });
 
-// Admin: Update consultation status or notes
+// Admin: Update consultation status or notes (keeps submissions & estimates synchronized for PLAN-* IDs)
 app.put('/api/admin/consultations/:id', requireAdminAuth, async (req, res) => {
   setNoStoreHeaders(res);
-  const id = req.params.id;
-  const { status, adminNotes } = req.body;
+  const id = decodeURIComponent(req.params.id || '').trim();
+  const { status, adminNotes } = req.body || {};
+  const nowIso = new Date().toISOString();
+
   const submissions = await readJsonFileAsync(SUBMISSIONS_FILE);
-  const subIdx = submissions.findIndex(s => s.id === id);
+  const estimates = await readJsonFileAsync(ESTIMATES_FILE);
+  const subIdx = submissions.findIndex(s => s && s.id === id);
+  const estIdx = estimates.findIndex(e => e && e.id === id);
+
+  if (subIdx === -1 && estIdx === -1) {
+    return res.status(404).json({ success: false, message: 'Inquiry record not found' });
+  }
 
   if (subIdx !== -1) {
     if (status) submissions[subIdx].status = status;
     if (adminNotes !== undefined) submissions[subIdx].adminNotes = adminNotes;
-    submissions[subIdx].updatedAt = new Date().toISOString();
+    submissions[subIdx].updatedAt = nowIso;
     await writeJsonFileAsync(SUBMISSIONS_FILE, submissions);
-    return res.json({ success: true, message: 'Consultation updated successfully', data: submissions[subIdx] });
   }
 
-  const estimates = await readJsonFileAsync(ESTIMATES_FILE);
-  const estIdx = estimates.findIndex(e => e.id === id);
   if (estIdx !== -1) {
     if (status) estimates[estIdx].status = status;
     if (adminNotes !== undefined) estimates[estIdx].adminNotes = adminNotes;
-    estimates[estIdx].updatedAt = new Date().toISOString();
+    estimates[estIdx].updatedAt = nowIso;
     await writeJsonFileAsync(ESTIMATES_FILE, estimates);
-    return res.json({ success: true, message: 'Architecture estimate updated successfully', data: estimates[estIdx] });
   }
 
-  return res.status(404).json({ success: false, message: 'Inquiry record not found' });
+  return res.json({
+    success: true,
+    message: 'Consultation updated successfully',
+    data: subIdx !== -1 ? submissions[subIdx] : estimates[estIdx]
+  });
 });
 
-// Admin: Delete consultation
+// Admin: Delete consultation (removes from BOTH submissions & estimates so PLAN-* records never leave orphans)
 app.delete('/api/admin/consultations/:id', requireAdminAuth, async (req, res) => {
   setNoStoreHeaders(res);
-  const id = req.params.id;
+  const id = decodeURIComponent(req.params.id || '').trim();
+
   let submissions = await readJsonFileAsync(SUBMISSIONS_FILE);
-  const prevSubLen = submissions.length;
-  submissions = submissions.filter(s => s.id !== id);
-  if (submissions.length !== prevSubLen) {
-    await writeJsonFileAsync(SUBMISSIONS_FILE, submissions);
-    return res.json({ success: true, message: 'Consultation removed' });
-  }
-
   let estimates = await readJsonFileAsync(ESTIMATES_FILE);
+  const prevSubLen = submissions.length;
   const prevEstLen = estimates.length;
-  estimates = estimates.filter(e => e.id !== id);
-  if (estimates.length !== prevEstLen) {
-    await writeJsonFileAsync(ESTIMATES_FILE, estimates);
-    return res.json({ success: true, message: 'Estimate removed' });
+
+  submissions = submissions.filter(s => !s || s.id !== id);
+  estimates = estimates.filter(e => !e || e.id !== id);
+
+  const removedSub = submissions.length !== prevSubLen;
+  const removedEst = estimates.length !== prevEstLen;
+
+  if (!removedSub && !removedEst) {
+    return res.status(404).json({ success: false, message: 'Record not found' });
   }
 
-  return res.status(404).json({ success: false, message: 'Record not found' });
+  if (removedSub) {
+    await writeJsonFileAsync(SUBMISSIONS_FILE, submissions);
+  }
+  if (removedEst) {
+    await writeJsonFileAsync(ESTIMATES_FILE, estimates);
+  }
+
+  return res.json({ success: true, message: 'Consultation removed successfully' });
 });
 
 // Admin: Get Studio & Portal Analytics Stats
@@ -2295,7 +2287,8 @@ app.get('/api/admin/stats', requireAdminAuth, async (req, res) => {
 });
 
 // API: Interactive Project Scope & Architecture Planner (NO PRICES)
-app.post('/api/estimate', (req, res) => {
+app.post('/api/estimate', async (req, res) => {
+  setNoStoreHeaders(res);
   const { 
     projectType, 
     projectTitle,
@@ -2373,12 +2366,12 @@ app.post('/api/estimate', (req, res) => {
   };
 
   // 1. Record into estimates feed
-  const estimates = readJsonFile(ESTIMATES_FILE);
+  const estimates = await readJsonFileAsync(ESTIMATES_FILE);
   estimates.unshift(planResult);
-  writeJsonFile(ESTIMATES_FILE, estimates);
+  await writeJsonFileAsync(ESTIMATES_FILE, estimates);
 
   // 2. Also register into submissions feed so it appears immediately in Admin Consultations
-  const submissions = readJsonFile(SUBMISSIONS_FILE);
+  const submissions = await readJsonFileAsync(SUBMISSIONS_FILE);
   const newSubmission = {
     id: planId,
     name: contactName,
@@ -2402,7 +2395,7 @@ Attachments: ${planResult.attachments.length ? planResult.attachments.map(a => a
     status: 'New'
   };
   submissions.unshift(newSubmission);
-  writeJsonFile(SUBMISSIONS_FILE, submissions);
+  await writeJsonFileAsync(SUBMISSIONS_FILE, submissions);
 
   // 3. Dispatch real-time notifications with audio trigger
   pushServerNotification({
@@ -2431,9 +2424,10 @@ Attachments: ${planResult.attachments.length ? planResult.attachments.map(a => a
 // ============================================================
 // API: REAL-TIME NOTIFICATIONS ENGINE
 // ============================================================
-app.get('/api/notifications', (req, res) => {
+app.get('/api/notifications', async (req, res) => {
+  setNoStoreHeaders(res);
   const { role, targetId, since } = req.query;
-  let notifs = readNotifications();
+  let notifs = await readNotificationsAsync();
 
   if (role && role !== 'all') {
     notifs = notifs.filter(n => n.role === role || n.role === 'all');
@@ -2457,9 +2451,10 @@ app.get('/api/notifications', (req, res) => {
   });
 });
 
-app.post('/api/notifications/mark-read', (req, res) => {
+app.post('/api/notifications/mark-read', async (req, res) => {
+  setNoStoreHeaders(res);
   const { ids, role } = req.body || {};
-  let notifs = readNotifications();
+  let notifs = await readNotificationsAsync();
 
   if (Array.isArray(ids)) {
     notifs = notifs.map(n => ids.includes(n.id) ? { ...n, read: true } : n);
@@ -2469,11 +2464,12 @@ app.post('/api/notifications/mark-read', (req, res) => {
     notifs = notifs.map(n => ({ ...n, read: true }));
   }
 
-  writeNotifications(notifs);
+  await writeNotificationsAsync(notifs);
   res.json({ success: true });
 });
 
-app.post('/api/notifications/dispatch', (req, res) => {
+app.post('/api/notifications/dispatch', requireAdminAuth, async (req, res) => {
+  setNoStoreHeaders(res);
   const { role, title, body, url, targetId } = req.body || {};
   if (!title || !body) {
     return res.status(400).json({ success: false, message: 'Title and body are required' });
@@ -2569,19 +2565,21 @@ How can we assist you today? Ask about our services, tech stack, or request a ta
 });
 
 // API: Newsletter Subscription
-app.post('/api/newsletter', (req, res) => {
-  const { email } = req.body;
-  if (!email || !email.includes('@')) {
+app.post('/api/newsletter', async (req, res) => {
+  setNoStoreHeaders(res);
+  const { email } = req.body || {};
+  if (!email || !String(email).includes('@')) {
     return res.status(400).json({ success: false, message: 'Please provide a valid email address.' });
   }
 
-  const subscribers = readJsonFile(NEWSLETTER_FILE);
-  if (!subscribers.find(s => s.email.toLowerCase() === email.toLowerCase())) {
+  const cleanEmail = String(email).trim().toLowerCase();
+  const subscribers = await readJsonFileAsync(NEWSLETTER_FILE);
+  if (!subscribers.find(s => s && s.email && s.email.toLowerCase() === cleanEmail)) {
     subscribers.push({
-      email: email.trim().toLowerCase(),
+      email: cleanEmail,
       subscribedAt: new Date().toISOString()
     });
-    writeJsonFile(NEWSLETTER_FILE, subscribers);
+    await writeJsonFileAsync(NEWSLETTER_FILE, subscribers);
   }
 
   res.json({
@@ -2591,7 +2589,8 @@ app.post('/api/newsletter', (req, res) => {
 });
 
 // API: Careers Application Submission
-app.post('/api/careers/apply', (req, res) => {
+app.post('/api/careers/apply', async (req, res) => {
+  setNoStoreHeaders(res);
   const { fullName, email, phone, role, experience, portfolioUrl, summary } = req.body || {};
   if (!fullName || !email || !role || !portfolioUrl || !summary) {
     return res.status(400).json({
@@ -2607,7 +2606,7 @@ app.post('/api/careers/apply', (req, res) => {
     });
   }
 
-  const applications = readJsonFile(CAREERS_FILE);
+  const applications = await readJsonFileAsync(CAREERS_FILE);
   const record = {
     id: 'CAR-' + Date.now().toString(36).toUpperCase(),
     fullName: String(fullName).trim(),
@@ -2622,7 +2621,7 @@ app.post('/api/careers/apply', (req, res) => {
   };
 
   applications.unshift(record);
-  writeJsonFile(CAREERS_FILE, applications);
+  await writeJsonFileAsync(CAREERS_FILE, applications);
 
   try {
     pushServerNotification({
@@ -2643,7 +2642,8 @@ app.post('/api/careers/apply', (req, res) => {
 });
 
 // Mutual NDA & Security Architecture Packet Request Endpoint
-app.post('/api/security-request', (req, res) => {
+app.post('/api/security-request', async (req, res) => {
+  setNoStoreHeaders(res);
   const { fullName, email, company, requestType, complianceScope, notes } = req.body || {};
   const cleanName = String(fullName || '').trim();
   const cleanEmail = String(email || '').trim();
@@ -2670,9 +2670,9 @@ app.post('/api/security-request', (req, res) => {
     createdAt: new Date().toISOString()
   };
 
-  const existing = readJsonFile(SECURITY_REQUESTS_FILE);
+  const existing = await readJsonFileAsync(SECURITY_REQUESTS_FILE);
   existing.unshift(record);
-  writeJsonFile(SECURITY_REQUESTS_FILE, existing);
+  await writeJsonFileAsync(SECURITY_REQUESTS_FILE, existing);
 
   try {
     pushServerNotification({
@@ -2699,7 +2699,7 @@ app.post('/api/security-request', (req, res) => {
 });
 
 // Privacy-Safe Client Project, Blueprint & NDA Tracker Endpoint
-app.get('/api/client-tracker', (req, res) => {
+app.get('/api/client-tracker', async (req, res) => {
   setNoStoreHeaders(res);
   const rawRef = String(req.query.ref || '').trim().toUpperCase();
 
@@ -2710,9 +2710,9 @@ app.get('/api/client-tracker', (req, res) => {
     });
   }
 
-  const estimates = readJsonFile(ESTIMATES_FILE);
-  const submissions = readJsonFile(SUBMISSIONS_FILE);
-  const securityRequests = readJsonFile(SECURITY_REQUESTS_FILE);
+  const estimates = await readJsonFileAsync(ESTIMATES_FILE);
+  const submissions = await readJsonFileAsync(SUBMISSIONS_FILE);
+  const securityRequests = await readJsonFileAsync(SECURITY_REQUESTS_FILE);
 
   const estimateMatch = estimates.find(item => item && String(item.id || '').toUpperCase() === rawRef);
   const submissionMatch = submissions.find(item => item && String(item.id || '').toUpperCase() === rawRef);
@@ -2830,14 +2830,15 @@ app.get('/admin', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'admin.html'));
 });
 
-function serveVerifyPage(req, res) {
+async function serveVerifyPage(req, res) {
+  setNoStoreHeaders(res);
   const queryId = (req.params.id || req.query.id || '').trim().toUpperCase();
   const verifyPath = path.join(__dirname, 'public', 'verify.html');
   if (!queryId) {
     return res.sendFile(verifyPath);
   }
 
-  const internships = readJsonFile(INTERNSHIPS_FILE);
+  const internships = await readJsonFileAsync(INTERNSHIPS_FILE);
   const found = internships.find(app => (app.id && app.id.toUpperCase() === queryId) || (app.email && app.email.toLowerCase() === queryId.toLowerCase()));
   if (!found) {
     return res.sendFile(verifyPath);
@@ -2871,7 +2872,8 @@ function serveVerifyPage(req, res) {
 
   try {
     let html = fs.readFileSync(verifyPath, 'utf8');
-    html = html.replace('</head>', `<script>window.__PRELOADED_INTERN__ = ${JSON.stringify(candidateData)};</script></head>`);
+    const safeJson = JSON.stringify(candidateData).replace(/</g, '\\u003c');
+    html = html.replace('</head>', `<script>window.__PRELOADED_INTERN__ = ${safeJson};</script></head>`);
     return res.send(html);
   } catch (e) {
     return res.sendFile(verifyPath);
@@ -2934,6 +2936,15 @@ app.get('/manifest.json', (req, res) => {
 app.get('/sw.js', (req, res) => {
   res.setHeader('Content-Type', 'application/javascript');
   res.sendFile(path.join(__dirname, 'public', 'sw.js'));
+});
+
+// Return structured 404 JSON for unknown /api/* endpoints instead of HTML
+app.use('/api', (req, res) => {
+  setNoStoreHeaders(res);
+  return res.status(404).json({
+    success: false,
+    message: `API endpoint not found: ${req.method} ${req.originalUrl}`
+  });
 });
 
 // Serve frontend fallback for SPA
