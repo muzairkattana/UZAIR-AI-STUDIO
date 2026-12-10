@@ -1,0 +1,24 @@
+{
+  "name": "Uzair AI Studio",
+  "short_name": "Uzair AI Studio",
+  "description": "Software house, mobile app engineering, web platforms, and AI automation by Muhammad Uzair.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#080607",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

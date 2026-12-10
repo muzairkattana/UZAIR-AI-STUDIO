@@ -86,6 +86,36 @@ if (!firebaseAdmin) {
 app.use(cors());
 app.use(express.json({ limit: '25mb' }));
 app.use(express.urlencoded({ extended: true, limit: '25mb' }));
+
+// Public Favicon, Touch Icon, Web Manifest, Robots & Sitemap routes
+// Explicitly served with exact MIME types and public crawlable headers for Googlebot & browsers
+const PUBLIC_SEO_FILES = {
+  '/favicon.ico': { file: 'favicon.ico', contentType: 'image/x-icon', cacheControl: 'public, max-age=86400' },
+  '/favicon.png': { file: 'favicon.png', contentType: 'image/png', cacheControl: 'public, max-age=86400' },
+  '/favicon-48x48.png': { file: 'favicon-48x48.png', contentType: 'image/png', cacheControl: 'public, max-age=86400' },
+  '/favicon-32x32.png': { file: 'favicon-32x32.png', contentType: 'image/png', cacheControl: 'public, max-age=86400' },
+  '/favicon-16x16.png': { file: 'favicon-16x16.png', contentType: 'image/png', cacheControl: 'public, max-age=86400' },
+  '/apple-touch-icon.png': { file: 'apple-touch-icon.png', contentType: 'image/png', cacheControl: 'public, max-age=86400' },
+  '/apple-touch-icon-precomposed.png': { file: 'apple-touch-icon.png', contentType: 'image/png', cacheControl: 'public, max-age=86400' },
+  '/icon-192.png': { file: 'icon-192.png', contentType: 'image/png', cacheControl: 'public, max-age=86400' },
+  '/site.webmanifest': { file: 'site.webmanifest', contentType: 'application/manifest+json; charset=utf-8', cacheControl: 'public, max-age=3600' },
+  '/robots.txt': { file: 'robots.txt', contentType: 'text/plain; charset=utf-8', cacheControl: 'public, max-age=3600' },
+  '/sitemap.xml': { file: 'sitemap.xml', contentType: 'application/xml; charset=utf-8', cacheControl: 'public, max-age=3600' }
+};
+
+for (const [routePath, meta] of Object.entries(PUBLIC_SEO_FILES)) {
+  app.get(routePath, (req, res) => {
+    const filePath = path.join(__dirname, 'public', meta.file);
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).end();
+    }
+    res.setHeader('Content-Type', meta.contentType);
+    res.setHeader('Cache-Control', meta.cacheControl);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    return res.sendFile(filePath);
+  });
+}
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Server-Side Optical QR Decoder Libraries (Zero native dependencies)
@@ -2947,9 +2977,12 @@ app.use('/api', (req, res) => {
   });
 });
 
-// Serve frontend fallback for SPA
+// Serve frontend fallback for SPA routes only — never return HTML for missing static assets
 app.use((req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  if (/\.(ico|png|jpe?g|gif|svg|webp|woff2?|ttf|eot|css|js|map|json|webmanifest|xml|txt)$/i.test(req.path)) {
+    return res.status(404).end();
+  }
+  return res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
 // Start Server

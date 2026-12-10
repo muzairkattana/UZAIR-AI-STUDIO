@@ -6,7 +6,7 @@
  * Pre-caches shells, offline document templates, and assets.
  */
 
-const CACHE_NAME = 'uzair-studio-v40';
+const CACHE_NAME = 'uzair-studio-v41';
 
 const PRECACHE_URLS = [
   // App Shells
@@ -37,7 +37,14 @@ const PRECACHE_URLS = [
   '/task-assignment',
   '/assets/verfication/Intern%20Task%20Assignment%20%E2%80%93%20UZAIR%20AI%20STUDIO.html',
 
-  // Brand Assets
+  // Brand Assets & Favicons
+  '/favicon.ico',
+  '/favicon.png',
+  '/favicon-48x48.png',
+  '/favicon-32x32.png',
+  '/favicon-16x16.png',
+  '/apple-touch-icon.png',
+  '/icon-192.png',
   '/assets/uzairaistudio.png',
   '/assets/uzair_signature (2).png',
   '/assets/saad_signature.png'
@@ -80,6 +87,9 @@ self.addEventListener('fetch', (event) => {
 
   // Only handle origin requests
   if (url.origin !== self.location.origin) return;
+
+  // Never intercept crawler / SEO discovery files
+  if (url.pathname === '/robots.txt' || url.pathname === '/sitemap.xml') return;
 
   // 1. Navigation requests (HTML pages)
   if (req.mode === 'navigate') {
