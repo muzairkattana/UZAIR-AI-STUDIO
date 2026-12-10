@@ -2192,9 +2192,9 @@
         </div>
 
         <div class="topbar-right">
-          <div id="adminOfflineBadge" class="admin-sync-pill" title="Cloud Connected" style="display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; font-size:0.75rem; font-weight:700; background:#ECFDF5; color:#065F46; border:1px solid rgba(16, 185, 129, 0.3);">
+          <div id="adminOfflineBadge" class="admin-sync-pill" title="Checking cloud storage connection" style="display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; font-size:0.75rem; font-weight:700; background:#EFF6FF; color:#1D4ED8; border:1px solid rgba(37, 99, 235, 0.25);">
             <span class="pulse-dot" style="width:7px; height:7px;"></span>
-            <span id="adminOfflineBadgeText">Cloud Connected</span>
+            <span id="adminOfflineBadgeText">Checking Sync...</span>
           </div>
 
           <!-- Real-Time Notification Bell for Admin Hub -->
@@ -2222,7 +2222,17 @@
              SECTION 1: INTERNSHIP REGISTRY (DEFAULT)
              ========================================== -->
         <section id="internshipsSection" class="admin-tab-pane active">
-          
+          <div id="cloudStorageNoticeBanner" style="display:none; margin-bottom:16px; padding:14px 16px; border-radius:12px; background:#FFFBEB; border:1px solid #FCD34D; color:#92400E; font-size:0.84rem; line-height:1.5; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+            <div style="flex:1; min-width:240px;">
+              <strong id="cloudStorageNoticeTitle" style="display:block; color:#78350F; margin-bottom:3px;">Cloud Database Setup Required for Cross-Device Submissions</strong>
+              <span id="cloudStorageNoticeText">Create Cloud Firestore for project muhammaduzair-portfolio so online applications sync permanently across Vercel instances.</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+              <button type="button" id="btnOpenCloudDiagnostics" class="btn btn-outline btn-sm" style="background:#FFFFFF; border-color:#F59E0B; color:#92400E; font-weight:700;">Check Cloud Status</button>
+              <button type="button" id="btnDismissCloudNotice" aria-label="Dismiss notice" style="background:transparent; border:none; color:#92400E; font-size:1.1rem; cursor:pointer; padding:2px 6px;">&times;</button>
+            </div>
+          </div>
+
           <!-- KPI Stats Row (Interactive Click-Filters) -->
           <div class="kpi-grid">
             <div class="kpi-card highlight clickable" data-kpi-filter="ALL" title="Click to view all candidate records">
@@ -2667,6 +2677,20 @@
               </div>
             </form>
           </div>
+
+          <!-- Cloud Database & Firebase Connection Card -->
+          <div class="settings-card" style="margin-top:20px;">
+            <div class="settings-header" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+              <div>
+                <h3 style="margin:0 0 6px;">Cloud Database &amp; Firebase Sync</h3>
+                <p style="margin:0; font-size:0.875rem; color:#64748B;">Verify live Firestore persistence between Vercel, public applications, and this Admin Portal.</p>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="btnTestCloudStorage">🔄 Test Cloud Connection</button>
+            </div>
+            <div id="cloudStorageDiagBody" style="margin-top:14px; padding:14px 16px; border-radius:12px; background:#F8FAFC; border:1px solid #E2E8F0; font-size:0.84rem; color:#334155; line-height:1.6;">
+              Checking Firebase and Firestore status...
+            </div>
+          </div>
         </section>
 
         <!-- ==========================================
@@ -3061,6 +3085,6 @@
   <script src="/js/qr-badge-generator.js"></script>
   <script src="/js/firebase-client.js?v=2.0"></script>
   <script src="/js/local-db.js?v=2.0"></script>
-  <script src="/js/admin.js?v=4.3"></script>
+  <script src="/js/admin.js?v=4.4"></script>
 </body>
 </html>

@@ -1,5 +1,65 @@
 [
   {
+    "id": "NOTIF-MXHR5KX7-579",
+    "role": "admin",
+    "targetId": null,
+    "title": "🎓 New Internship Application",
+    "body": "Zainab Verification (Mobile App Development) applied from Mardan, Pakistan. Ref: UAIS-INT-MXHR5KWX",
+    "url": "/admin",
+    "tag": "intern_application",
+    "read": false,
+    "timestamp": 1796918962219,
+    "createdAt": "2026-12-10T16:09:22.219Z"
+  },
+  {
+    "id": "NOTIF-MXHQUOPF-451",
+    "role": "admin",
+    "targetId": null,
+    "title": "🎓 New Internship Application",
+    "body": "Zainab Verification (Mobile App Development) applied from Mardan, Pakistan. Ref: UAIS-INT-MXHQUOP1",
+    "url": "/admin",
+    "tag": "intern_application",
+    "read": false,
+    "timestamp": 1796918453907,
+    "createdAt": "2026-12-10T16:00:53.907Z"
+  },
+  {
+    "id": "NOTIF-MXHQPQ2F-611",
+    "role": "admin",
+    "targetId": null,
+    "title": "🎓 New Internship Application",
+    "body": "Zainab Verify Test (Mobile App Development) applied from Mardan, Pakistan. Ref: UAIS-INT-MXHQPQ18",
+    "url": "/admin",
+    "tag": "intern_application",
+    "read": false,
+    "timestamp": 1796918222391,
+    "createdAt": "2026-12-10T15:57:02.391Z"
+  },
+  {
+    "id": "NOTIF-MXHQFZX4-317",
+    "role": "admin",
+    "targetId": null,
+    "title": "🎓 New Internship Application",
+    "body": "Zainab Test Verify (Generative AI) applied from Mardan, Pakistan. Ref: UAIS-INT-MXHQFZWR",
+    "url": "/admin",
+    "tag": "intern_application",
+    "read": false,
+    "timestamp": 1796917768600,
+    "createdAt": "2026-12-10T15:49:28.600Z"
+  },
+  {
+    "id": "NOTIF-MXHQBH18-938",
+    "role": "admin",
+    "targetId": null,
+    "title": "🎓 New Internship Application",
+    "body": "Ikram Test Khan (Generative AI) applied from Mardan, Pakistan. Ref: UAIS-INT-MXHQBH0F",
+    "url": "/admin",
+    "tag": "intern_application",
+    "read": false,
+    "timestamp": 1796917557500,
+    "createdAt": "2026-12-10T15:45:57.500Z"
+  },
+  {
     "id": "NOTIF-MXHI1SM6-29",
     "role": "admin",
     "targetId": null,

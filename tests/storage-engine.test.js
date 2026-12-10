@@ -276,3 +276,100 @@ test('createFirestoreRestAdapter classifies 404 missing database as FIRESTORE_NO
   assert.equal(health.lastErrorCode, 'FIRESTORE_NOT_PROVISIONED');
 });
 
+test('createFirestoreRestAdapter paginates interns across multiple nextPageToken pages', async () => {
+  const calls = [];
+  const mockFetch = async (url) => {
+    calls.push(url);
+    if (url.includes('pageToken=page2')) {
+      return {
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({
+          documents: [
+            {
+              name: 'projects/p/databases/(default)/documents/interns/UAIS-INT-P2',
+              fields: { id: { stringValue: 'UAIS-INT-P2' }, fullName: { stringValue: 'Page Two Candidate' } }
+            }
+          ]
+        })
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify({
+        documents: [
+          {
+            name: 'projects/p/databases/(default)/documents/interns/UAIS-INT-P1',
+            fields: { id: { stringValue: 'UAIS-INT-P1' }, fullName: { stringValue: 'Page One Candidate' } }
+          }
+        ],
+        nextPageToken: 'page2'
+      })
+    };
+  };
+
+  const adapter = createFirestoreRestAdapter(
+    { projectId: 'demo-proj', apiKey: 'demo-key' },
+    { fetchImpl: mockFetch }
+  );
+
+  const list = await adapter.readCollection('internships');
+  assert.equal(calls.length, 2);
+  assert.equal(list.length, 2);
+  assert.deepEqual(list.map((r) => r.id), ['UAIS-INT-P1', 'UAIS-INT-P2']);
+});
+
+test('createFirestoreRestAdapter probe classifies 403 PERMISSION_DENIED and healthy 200 states', async () => {
+  let mode = 'denied';
+  const mockFetch = async () => {
+    if (mode === 'denied') {
+      return {
+        ok: false,
+        status: 403,
+        text: async () => JSON.stringify({ error: { status: 'PERMISSION_DENIED', message: 'Missing or insufficient permissions.' } })
+      };
+    }
+    return { ok: true, status: 200, text: async () => JSON.stringify({ documents: [] }) };
+  };
+
+  const adapter = createFirestoreRestAdapter(
+    { projectId: 'demo-proj', apiKey: 'demo-key' },
+    { fetchImpl: mockFetch }
+  );
+
+  const h1 = await adapter.probe();
+  assert.equal(h1.healthy, false);
+  assert.equal(h1.lastErrorCode, 'FIRESTORE_PERMISSION_DENIED');
+
+  mode = 'ok';
+  const h2 = await adapter.probe();
+  assert.equal(h2.healthy, true);
+  assert.equal(h2.lastErrorCode, null);
+});
+
+test('createJsonFileStore upsertRecordAsync never triggers DELETE on unrelated remote records', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'uais-upsert-test-'));
+  const primaryFile = path.join(tmpDir, 'internships.json');
+  fs.writeFileSync(primaryFile, JSON.stringify([{ id: 'UAIS-INT-LOCAL1', fullName: 'Local One' }]), 'utf8');
+
+  const methodsCalled = [];
+  const mockFetch = async (url, opts = {}) => {
+    const method = (opts.method || 'GET').toUpperCase();
+    methodsCalled.push(method);
+    return { ok: true, status: 200, text: async () => '{}' };
+  };
+
+  const adapter = createFirestoreRestAdapter(
+    { projectId: 'demo-proj', apiKey: 'demo-key' },
+    { fetchImpl: mockFetch }
+  );
+  const store = createJsonFileStore({ fallbackDir: tmpDir, remoteAdapter: adapter });
+
+  const res = await store.upsertRecordAsync(primaryFile, { id: 'UAIS-INT-NEW1', fullName: 'New Candidate' }, null);
+  assert.equal(res.remoteSaved, true);
+  assert.deepEqual(methodsCalled, ['PATCH']);
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+});
+
+

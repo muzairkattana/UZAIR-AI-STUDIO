@@ -15,6 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/local-db.js"></script>
   <script src="/js/firebase-client.js"></script>
   <style>
     *, *::before, *::after {
@@ -993,21 +994,59 @@
       const lookupBox = document.getElementById('lookupBox');
       const alertBox = document.getElementById('lookupAlert');
 
+      function normalizeLocalRecord(rec) {
+        if (!rec) return null;
+        const start = new Date(rec.startDate || rec.createdAt || Date.now());
+        const end = new Date(rec.completionDate || (start.getTime() + 60 * 24 * 60 * 60 * 1000));
+        const daysRemaining = Math.max(0, Math.ceil((end - new Date()) / (1000 * 60 * 60 * 24)));
+        const progressPercent = Math.min(100, Math.max(5, Math.round(((Date.now() - start) / Math.max(1, end - start)) * 100)));
+        const isCompleted = String(rec.status || '').toLowerCase().includes('completed') || daysRemaining === 0;
+        return {
+          ...rec,
+          startDate: rec.startDate || start.toISOString().split('T')[0],
+          completionDate: rec.completionDate || end.toISOString().split('T')[0],
+          duration: rec.duration || '2 Months (60 Days)',
+          daysRemaining,
+          progressPercent,
+          isCompleted,
+          recommendationUnlocked: isCompleted,
+          batch: rec.batch || '2026 AI Department Batch',
+          mentor: rec.mentor || 'Muhammad Uzair'
+        };
+      }
+
       try {
         const res = await fetch(`/api/internship/verify/${encodeURIComponent(id)}?t=${Date.now()}`, { cache: 'no-store' });
-        const json = await res.json();
+        const json = await res.json().catch(() => null);
 
-        if (res.ok && json.success) {
+        if (res.ok && json && json.success) {
           renderCandidateData(json.data);
-        } else {
-          const loadingEl = document.getElementById('verifyLoadingState');
-          if (loadingEl) loadingEl.style.display = 'none';
-
-          lookupBox.style.display = 'block';
-          alertBox.textContent = `No active registration found matching "${id}". Please double-check your Reference ID.`;
-          alertBox.style.display = 'block';
+          return;
         }
+
+        // Same-device fallback if serverless instance is cold or cloud DB is not provisioned yet
+        if (window.UzairLocalDB && typeof window.UzairLocalDB.getInternById === 'function') {
+          const localRec = await window.UzairLocalDB.getInternById(id).catch(() => null);
+          if (localRec) {
+            renderCandidateData(normalizeLocalRecord(localRec));
+            return;
+          }
+        }
+
+        const loadingEl = document.getElementById('verifyLoadingState');
+        if (loadingEl) loadingEl.style.display = 'none';
+
+        lookupBox.style.display = 'block';
+        alertBox.textContent = `No active registration found matching "${id}". Please double-check your Reference ID.`;
+        alertBox.style.display = 'block';
       } catch (err) {
+        if (window.UzairLocalDB && typeof window.UzairLocalDB.getInternById === 'function') {
+          const localRec = await window.UzairLocalDB.getInternById(id).catch(() => null);
+          if (localRec) {
+            renderCandidateData(normalizeLocalRecord(localRec));
+            return;
+          }
+        }
         const loadingEl = document.getElementById('verifyLoadingState');
         if (loadingEl) loadingEl.style.display = 'none';
 

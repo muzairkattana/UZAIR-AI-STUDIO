@@ -445,7 +445,7 @@
           if (typeof window.syncInternFirebaseAuth === 'function') {
             window.syncInternFirebaseAuth(email, password, 'register').catch(() => {});
           }
-          if (typeof window.saveInternToCloud === 'function' && currentIntern) {
+          if (!json.cloudSynced && typeof window.saveInternToCloud === 'function' && currentIntern) {
             window.saveInternToCloud(currentIntern, 2000).catch(() => false);
           }
           renderAuthenticatedPortal();

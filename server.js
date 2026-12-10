@@ -821,7 +821,7 @@ app.post('/api/intern-portal/register', async (req, res) => {
   };
 
   internships.unshift(newIntern);
-  await upsertJsonRecordAsync(INTERNSHIPS_FILE, newIntern, internships);
+  const saveStatus = await upsertJsonRecordAsync(INTERNSHIPS_FILE, newIntern, internships);
 
   const token = generateInternToken(newIntern.id);
   activeInternSessions.set(token, { internId: newIntern.id, createdAt: Date.now() });
@@ -839,6 +839,7 @@ app.post('/api/intern-portal/register', async (req, res) => {
 
   return res.json({
     success: true,
+    cloudSynced: Boolean(saveStatus && saveStatus.remoteSaved),
     message: `Welcome ${formattedName}! Your Intern Portal account has been created.`,
     token,
     intern: sanitizeInternForClient(newIntern)
@@ -1029,7 +1030,7 @@ app.post('/api/intern-portal/update-settings', requireInternAuth, async (req, re
 
   if (updated) {
     internships[index].updatedAt = new Date().toISOString();
-    await writeJsonFileAsync(INTERNSHIPS_FILE, internships);
+    await upsertJsonRecordAsync(INTERNSHIPS_FILE, internships[index], internships);
   }
 
   return res.json({
@@ -1137,7 +1138,7 @@ app.post('/api/intern-portal/task-action', requireInternAuth, async (req, res) =
   }
 
   intern.updatedAt = new Date().toISOString();
-  await writeJsonFileAsync(INTERNSHIPS_FILE, internships);
+  await upsertJsonRecordAsync(INTERNSHIPS_FILE, intern, internships);
 
   return res.json({
     success: true,
@@ -2038,14 +2039,31 @@ app.get('/api/admin/verify-session', requireAdminAuth, (req, res) => {
 // Admin: Live Storage & Cloud Persistence Diagnostics
 app.get('/api/admin/storage-status', requireAdminAuth, async (req, res) => {
   setNoStoreHeaders(res);
-  // Trigger a lightweight settings probe if health has never been checked yet
+  const forceProbe = req.query && (req.query.probe === '1' || req.query.probe === 'true');
   const currentHealth = jsonFileStore.getRemoteHealth();
-  if (remoteSettingsAdapter && (!currentHealth || currentHealth.healthy === null)) {
-    await readSettingsAsync();
+  if (remoteSettingsAdapter && (forceProbe || !currentHealth || currentHealth.healthy === null)) {
+    await jsonFileStore.probeRemote();
+  }
+  const snapshot = getStorageStatusSnapshot();
+  const errCode = snapshot.remoteHealth && snapshot.remoteHealth.lastErrorCode;
+  let diagnosis = 'Cloud database is connected and persisting applications across all serverless instances.';
+  if (!snapshot.cloudPersistent) {
+    if (errCode === 'FIRESTORE_NOT_PROVISIONED') {
+      diagnosis = `Cloud Firestore database "${snapshot.databaseId}" has not been created yet in Firebase project "${snapshot.projectId}". Open Firebase Console -> Build -> Firestore Database -> Create database.`;
+    } else if (errCode === 'FIRESTORE_PERMISSION_DENIED') {
+      diagnosis = 'Firestore rules blocked unauthenticated server access. Add FIREBASE_CLIENT_EMAIL and FIREBASE_PRIVATE_KEY (or FIREBASE_SERVICE_ACCOUNT_JSON) to Vercel Environment Variables and redeploy.';
+    } else if (snapshot.isServerless) {
+      diagnosis = 'Running on serverless temporary storage only. Create Cloud Firestore and configure Firebase Admin credentials in Vercel so submissions persist across requests.';
+    } else {
+      diagnosis = (snapshot.remoteHealth && snapshot.remoteHealth.lastErrorMessage) || 'Operating on local disk storage; cloud database sync is not active yet.';
+    }
   }
   return res.json({
     success: true,
-    storage: getStorageStatusSnapshot()
+    storage: {
+      ...snapshot,
+      diagnosis
+    }
   });
 });
 
@@ -2090,7 +2108,11 @@ app.post('/api/admin/interns/reconcile', requireAdminAuth, async (req, res) => {
   const newlyAdded = validIncoming.filter((r) => !existingIds.has(String(r.id).toUpperCase()));
   const merged = mergeRecordArraysById(existing, validIncoming);
 
-  await writeJsonFileAsync(INTERNSHIPS_FILE, merged);
+  // Save locally without ever issuing destructive deletes against remote Firestore records
+  writeJsonFile(INTERNSHIPS_FILE, merged);
+  for (const rec of validIncoming) {
+    await upsertJsonRecordAsync(INTERNSHIPS_FILE, rec, null);
+  }
 
   return res.json({
     success: true,

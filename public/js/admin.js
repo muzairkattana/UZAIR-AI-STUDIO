@@ -53,11 +53,13 @@ function updateOfflineStatusBadge(isOnline, recordCount = 0, storageInfo = null)
     badge.style.borderColor = 'rgba(16, 185, 129, 0.3)';
     badge.title = `Cloud Database Active (${(storageInfo && storageInfo.adapterName) || 'Firestore'})`;
     badgeText.textContent = 'Cloud Synced';
-  } else if (isServerless || errorCode === 'FIRESTORE_NOT_PROVISIONED') {
+  } else if (isServerless || errorCode === 'FIRESTORE_NOT_PROVISIONED' || errorCode === 'FIRESTORE_PERMISSION_DENIED') {
     badge.style.background = '#FEF3C7';
     badge.style.color = '#92400E';
     badge.style.borderColor = '#F59E0B';
-    badge.title = 'Cloud Firestore database is not created yet in Firebase Console. Create Firestore for project "muhammaduzair-portfolio" for permanent cross-device sync.';
+    badge.title = errorCode === 'FIRESTORE_PERMISSION_DENIED'
+      ? 'Firestore rules blocked server access. Add Firebase Admin Service Account variables in Vercel.'
+      : 'Cloud Firestore database is not created yet in Firebase Console. Create Firestore for project "muhammaduzair-portfolio" for permanent cross-device sync.';
     badgeText.textContent = 'Setup Cloud DB';
   } else {
     badge.style.background = '#EFF6FF';
@@ -65,6 +67,89 @@ function updateOfflineStatusBadge(isOnline, recordCount = 0, storageInfo = null)
     badge.style.borderColor = 'rgba(37, 99, 235, 0.28)';
     badge.title = 'Connected to Server Storage';
     badgeText.textContent = 'Server Connected';
+  }
+
+  renderCloudStorageNotice(storageInfo, cloudPersistent);
+}
+
+function renderCloudStorageNotice(storageInfo, cloudPersistent) {
+  const banner = document.getElementById('cloudStorageNoticeBanner');
+  const titleEl = document.getElementById('cloudStorageNoticeTitle');
+  const textEl = document.getElementById('cloudStorageNoticeText');
+  if (!banner) return;
+
+  if (cloudPersistent || sessionStorage.getItem('uzair_cloud_notice_dismissed') === '1') {
+    banner.style.display = 'none';
+    return;
+  }
+
+  const errCode = storageInfo && storageInfo.remoteHealth && storageInfo.remoteHealth.lastErrorCode;
+  const isServerless = Boolean(storageInfo && storageInfo.isServerless);
+
+  if (errCode === 'FIRESTORE_NOT_PROVISIONED') {
+    if (titleEl) titleEl.textContent = 'Cloud Firestore Database Not Created Yet';
+    if (textEl) textEl.textContent = `Firebase project "${(storageInfo && storageInfo.projectId) || 'muhammaduzair-portfolio'}" has no "(default)" Firestore database yet. Create Firestore in Firebase Console and add your Firebase Admin Service Account to Vercel so applications from other devices appear here immediately.`;
+    banner.style.display = 'flex';
+  } else if (errCode === 'FIRESTORE_PERMISSION_DENIED') {
+    if (titleEl) titleEl.textContent = 'Firestore Rules Blocked Server Sync';
+    if (textEl) textEl.textContent = 'Add FIREBASE_CLIENT_EMAIL and FIREBASE_PRIVATE_KEY (or FIREBASE_SERVICE_ACCOUNT_JSON) to Vercel Environment Variables and redeploy so the server can read and save applications.';
+    banner.style.display = 'flex';
+  } else if (isServerless && !cloudPersistent) {
+    if (titleEl) titleEl.textContent = 'Temporary Serverless Storage Active';
+    if (textEl) textEl.textContent = 'Connect Cloud Firestore and Firebase Admin credentials in Vercel so intern applications persist across serverless instances.';
+    banner.style.display = 'flex';
+  } else {
+    banner.style.display = 'none';
+  }
+}
+
+async function loadCloudStorageDiagnostics(forceProbe = false) {
+  const diagEl = document.getElementById('cloudStorageDiagBody');
+  const btn = document.getElementById('btnTestCloudStorage');
+  if (diagEl && forceProbe) {
+    diagEl.textContent = 'Testing live connection to Firebase Firestore...';
+  }
+  if (btn) btn.disabled = true;
+
+  try {
+    const res = await adminFetch(`/api/admin/storage-status?t=${Date.now()}${forceProbe ? '&probe=1' : ''}`, { cache: 'no-store' });
+    const json = await res.json();
+    if (res.ok && json && json.success && json.storage) {
+      latestStorageStatus = json.storage;
+      updateOfflineStatusBadge(true, allInternsData.length, latestStorageStatus);
+      if (diagEl) {
+        const s = json.storage;
+        const ok = Boolean(s.cloudPersistent);
+        const errCode = (s.remoteHealth && s.remoteHealth.lastErrorCode) || 'NONE';
+        const statusColor = ok ? '#065F46' : '#92400E';
+        const statusBg = ok ? '#ECFDF5' : '#FFFBEB';
+        const statusBorder = ok ? '#A7F3D0' : '#FCD34D';
+        diagEl.style.background = statusBg;
+        diagEl.style.borderColor = statusBorder;
+        diagEl.style.color = statusColor;
+        diagEl.innerHTML = `
+          <div style="display:flex; flex-wrap:wrap; gap:10px 18px; margin-bottom:8px; font-weight:700;">
+            <span>Project: <code>${escapeAdminHtml(s.projectId || 'muhammaduzair-portfolio')}</code></span>
+            <span>Database: <code>${escapeAdminHtml(s.databaseId || '(default)')}</code></span>
+            <span>Admin SDK: <strong>${s.firebaseAdminConnected ? 'Connected' : 'Not Configured'}</strong></span>
+            <span>Firestore Sync: <strong>${ok ? 'Connected' : escapeAdminHtml(errCode)}</strong></span>
+          </div>
+          <div style="font-weight:500;">${escapeAdminHtml(s.diagnosis || '')}</div>
+        `;
+      }
+      if (forceProbe && window.showAdminToast) {
+        window.showAdminToast(
+          json.storage.cloudPersistent ? 'Cloud Firestore connection verified.' : (json.storage.diagnosis || 'Cloud database requires setup.'),
+          json.storage.cloudPersistent ? 'success' : 'warning'
+        );
+      }
+    }
+  } catch (err) {
+    if (diagEl) {
+      diagEl.textContent = 'Unable to reach storage diagnostics endpoint right now.';
+    }
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
@@ -385,20 +470,25 @@ function initAdminAuth() {
         let authPayload = { username, password };
 
         // Attempt direct client-side Firebase Auth if SDK is loaded and username is an email
-        if (window.UzairFirebase && window.UzairFirebase.auth && window.UzairFirebase.signInWithEmailAndPassword && username.includes('@')) {
-          try {
-            const userCred = await window.UzairFirebase.signInWithEmailAndPassword(window.UzairFirebase.auth, username, password);
-            if (userCred && userCred.user) {
-              const idToken = await userCred.user.getIdToken();
-              authPayload = {
-                idToken: idToken,
-                email: userCred.user.email,
-                username: username,
-                password: password
-              };
+        if (username.includes('@') && window.UzairFirebase) {
+          if (typeof window.UzairFirebase.waitUntilReady === 'function') {
+            await window.UzairFirebase.waitUntilReady(1500).catch(() => false);
+          }
+          if (window.UzairFirebase.auth && window.UzairFirebase.signInWithEmailAndPassword) {
+            try {
+              const userCred = await window.UzairFirebase.signInWithEmailAndPassword(window.UzairFirebase.auth, username, password);
+              if (userCred && userCred.user) {
+                const idToken = await userCred.user.getIdToken();
+                authPayload = {
+                  idToken: idToken,
+                  email: userCred.user.email,
+                  username: username,
+                  password: password
+                };
+              }
+            } catch (clientAuthErr) {
+              console.log('[Firebase Client Auth Notice] Falling back to server verification:', clientAuthErr.message);
             }
-          } catch (clientAuthErr) {
-            console.log('[Firebase Client Auth Notice] Falling back to server verification:', clientAuthErr.message);
           }
         }
 
@@ -572,7 +662,10 @@ function initAdminNavigation() {
     // Trigger section-specific initializers
     if (targetSection === 'analyticsSection') renderAnalyticsCharts();
     if (targetSection === 'consultationsSection') loadConsultations();
-    if (targetSection === 'settingsSection') loadSettings();
+    if (targetSection === 'settingsSection') {
+      loadSettings();
+      loadCloudStorageDiagnostics(false);
+    }
 
     // Scroll workspace back to top smoothly
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -618,6 +711,26 @@ function initAdminNavigation() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeSidebarDrawer();
   });
+
+  const btnOpenCloudDiag = document.getElementById('btnOpenCloudDiagnostics');
+  if (btnOpenCloudDiag) {
+    btnOpenCloudDiag.addEventListener('click', () => {
+      switchSection('settingsSection');
+      loadCloudStorageDiagnostics(true);
+    });
+  }
+  const btnDismissCloudNotice = document.getElementById('btnDismissCloudNotice');
+  if (btnDismissCloudNotice) {
+    btnDismissCloudNotice.addEventListener('click', () => {
+      sessionStorage.setItem('uzair_cloud_notice_dismissed', '1');
+      const banner = document.getElementById('cloudStorageNoticeBanner');
+      if (banner) banner.style.display = 'none';
+    });
+  }
+  const btnTestCloud = document.getElementById('btnTestCloudStorage');
+  if (btnTestCloud) {
+    btnTestCloud.addEventListener('click', () => loadCloudStorageDiagnostics(true));
+  }
 
   // Check for direct tab deep link (e.g. ?tab=analytics or #analytics)
   const urlParams = new URLSearchParams(window.location.search);
@@ -2619,14 +2732,28 @@ function initQrTester() {
       if (!q) return;
 
       try {
-        const res = await fetch(`/api/internship/verify/${encodeURIComponent(q)}?t=${Date.now()}`, { cache: 'no-store' });
-        const json = await res.json();
-        if (!json.success) {
+        let data = null;
+        try {
+          const res = await fetch(`/api/internship/verify/${encodeURIComponent(q)}?t=${Date.now()}`, { cache: 'no-store' });
+          const json = await res.json().catch(() => null);
+          if (res.ok && json && json.success && json.data) {
+            data = json.data;
+          }
+        } catch (fetchErr) {}
+
+        if (!data && Array.isArray(allInternsData)) {
+          const qLower = q.toLowerCase();
+          data = allInternsData.find(i =>
+            (i.id && i.id.toLowerCase() === qLower) ||
+            (i.email && i.email.toLowerCase() === qLower)
+          ) || null;
+        }
+
+        if (!data) {
           window.showAdminToast('No intern found with ID: ' + q, 'warning');
           return;
         }
 
-        const data = json.data;
         nameEl.textContent = data.fullName;
         detailsEl.textContent = `ID: ${data.id} • ${data.domain} • ${data.institute}`;
 
