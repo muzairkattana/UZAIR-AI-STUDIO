@@ -6,6 +6,9 @@ const path = require('path');
 const {
   createSettingsStore,
   createJsonFileStore,
+  createFirestoreRestAdapter,
+  toFirestoreValue,
+  fromFirestoreValue,
   pickNewestSettingsCandidate
 } = require('../lib/storage-engine.js');
 const { mergeSettingsUpdate } = require('../lib/settings-utils.js');
@@ -171,3 +174,105 @@ test('pickNewestSettingsCandidate resolves latest updatedAt timestamp accurately
   ]);
   assert.equal(picked.registrationActive, false);
 });
+
+test('Firestore REST value conversion round-trips nested intern objects accurately', () => {
+  const sample = {
+    id: 'UAIS-INT-TEST01',
+    fullName: 'Ayesha Khan',
+    offerLetterIssued: false,
+    progressCount: 3,
+    rating: 4.9,
+    perks: ['Certificate', 'LOR'],
+    tasksProgress: {
+      currentWeek: 2,
+      completedWeeks: [1],
+      submissions: { w1_t1: { link: 'https://github.com/test/repo', notes: 'Done' } }
+    },
+    optionalNote: null
+  };
+  const encoded = toFirestoreValue(sample);
+  const decoded = fromFirestoreValue(encoded);
+  assert.deepEqual(decoded, sample);
+});
+
+test('createFirestoreRestAdapter persists interns in unified interns/{id} collection and strips secrets', async () => {
+  const docs = new Map();
+  const mockFetch = async (url, opts = {}) => {
+    const method = (opts.method || 'GET').toUpperCase();
+    const matchDoc = url.match(/\/documents\/(interns\/[^?]+|portal_config\/[^?]+)/);
+    const matchCol = url.match(/\/documents\/interns\?/);
+
+    if (method === 'PATCH' && matchDoc) {
+      const key = decodeURIComponent(matchDoc[1]);
+      const parsedBody = JSON.parse(opts.body);
+      docs.set(key, { name: `projects/p/databases/(default)/documents/${key}`, fields: parsedBody.fields });
+      return { ok: true, status: 200, text: async () => JSON.stringify(docs.get(key)) };
+    }
+    if (method === 'DELETE' && matchDoc) {
+      const key = decodeURIComponent(matchDoc[1]);
+      docs.delete(key);
+      return { ok: true, status: 200, text: async () => '{}' };
+    }
+    if (method === 'GET' && matchCol) {
+      const documents = Array.from(docs.entries())
+        .filter(([k]) => k.startsWith('interns/'))
+        .map(([, v]) => v);
+      return { ok: true, status: 200, text: async () => JSON.stringify({ documents }) };
+    }
+    return { ok: false, status: 404, text: async () => JSON.stringify({ error: { status: 'NOT_FOUND', message: 'Not found' } }) };
+  };
+
+  const adapter = createFirestoreRestAdapter(
+    { projectId: 'demo-proj', apiKey: 'demo-key' },
+    { fetchImpl: mockFetch }
+  );
+
+  const saved = await adapter.upsertRecord('internships', {
+    id: 'UAIS-INT-CLOUD9',
+    fullName: 'Bilal Ahmad',
+    email: 'bilal@example.com',
+    domain: 'AI Engineering',
+    password: 'secret-password',
+    passwordHash: 'hashed-secret'
+  });
+  assert.equal(saved, true);
+  assert.equal(adapter.getHealth().healthy, true);
+
+  const list = await adapter.readCollection('internships');
+  assert.equal(list.length, 1);
+  assert.equal(list[0].id, 'UAIS-INT-CLOUD9');
+  assert.equal(list[0].fullName, 'Bilal Ahmad');
+  assert.equal('password' in list[0], false, 'password must be stripped before writing to Firestore');
+  assert.equal('passwordHash' in list[0], false, 'passwordHash must be stripped before writing to Firestore');
+
+  const deleted = await adapter.deleteRecord('internships', 'UAIS-INT-CLOUD9');
+  assert.equal(deleted, true);
+  const afterDelete = await adapter.readCollection('internships');
+  assert.equal(afterDelete.length, 0);
+});
+
+test('createFirestoreRestAdapter classifies 404 missing database as FIRESTORE_NOT_PROVISIONED without throwing', async () => {
+  const mockFetch = async () => ({
+    ok: false,
+    status: 404,
+    text: async () => JSON.stringify({
+      error: {
+        code: 404,
+        status: 'NOT_FOUND',
+        message: 'The database (default) does not exist for project muhammaduzair-portfolio'
+      }
+    })
+  });
+
+  const adapter = createFirestoreRestAdapter(
+    { projectId: 'muhammaduzair-portfolio', apiKey: 'demo-key' },
+    { fetchImpl: mockFetch }
+  );
+
+  const list = await adapter.readCollection('internships');
+  assert.equal(list, null);
+  const health = adapter.getHealth();
+  assert.equal(health.healthy, false);
+  assert.equal(health.lastErrorCode, 'FIRESTORE_NOT_PROVISIONED');
+});
+

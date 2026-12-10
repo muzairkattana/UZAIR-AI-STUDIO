@@ -22,19 +22,13 @@ window.addEventListener('beforeinstallprompt', (e) => {
   if (btnInstall) btnInstall.style.display = 'inline-flex';
 });
 
-// Update offline status badge
-function updateOfflineStatusBadge(isOnline, recordCount = 0) {
+// Update offline & cloud storage status badge
+function updateOfflineStatusBadge(isOnline, recordCount = 0, storageInfo = null) {
   const badge = document.getElementById('adminOfflineBadge');
   const badgeText = document.getElementById('adminOfflineBadgeText');
   if (!badge || !badgeText) return;
 
-  if (isOnline) {
-    badge.style.background = '#ECFDF5';
-    badge.style.color = '#065F46';
-    badge.style.borderColor = 'rgba(16, 185, 129, 0.3)';
-    badge.title = 'Cloud Connected';
-    badgeText.textContent = 'Cloud Connected';
-  } else {
+  if (!isOnline) {
     badge.style.background = '#FEF3C7';
     badge.style.color = '#92400E';
     badge.style.borderColor = '#FCD34D';
@@ -43,6 +37,34 @@ function updateOfflineStatusBadge(isOnline, recordCount = 0) {
       : 'Offline Mode';
     badge.title = offlineText;
     badgeText.textContent = offlineText;
+    return;
+  }
+
+  const cloudPersistent = Boolean(
+    (storageInfo && storageInfo.cloudPersistent) ||
+    (window.UzairFirebase && window.UzairFirebase.firestoreStatus === 'connected')
+  );
+  const isServerless = Boolean(storageInfo && storageInfo.isServerless);
+  const errorCode = storageInfo && storageInfo.remoteHealth && storageInfo.remoteHealth.lastErrorCode;
+
+  if (cloudPersistent) {
+    badge.style.background = '#ECFDF5';
+    badge.style.color = '#065F46';
+    badge.style.borderColor = 'rgba(16, 185, 129, 0.3)';
+    badge.title = `Cloud Database Active (${(storageInfo && storageInfo.adapterName) || 'Firestore'})`;
+    badgeText.textContent = 'Cloud Synced';
+  } else if (isServerless || errorCode === 'FIRESTORE_NOT_PROVISIONED') {
+    badge.style.background = '#FEF3C7';
+    badge.style.color = '#92400E';
+    badge.style.borderColor = '#F59E0B';
+    badge.title = 'Cloud Firestore database is not created yet in Firebase Console. Create Firestore for project "muhammaduzair-portfolio" for permanent cross-device sync.';
+    badgeText.textContent = 'Setup Cloud DB';
+  } else {
+    badge.style.background = '#EFF6FF';
+    badge.style.color = '#1D4ED8';
+    badge.style.borderColor = 'rgba(37, 99, 235, 0.28)';
+    badge.title = 'Connected to Server Storage';
+    badgeText.textContent = 'Server Connected';
   }
 }
 
@@ -114,6 +136,81 @@ document.addEventListener('DOMContentLoaded', () => {
 
 let allInternsData = [];
 let allConsultationsData = [];
+let adminCloudUnsubscribe = null;
+let latestStorageStatus = null;
+
+const DELETED_INTERN_IDS_KEY = 'uzair_deleted_intern_ids';
+
+function getDeletedInternIds() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(DELETED_INTERN_IDS_KEY) || '[]');
+    return new Set(Array.isArray(raw) ? raw.map(id => String(id).toUpperCase()) : []);
+  } catch (e) {
+    return new Set();
+  }
+}
+
+function recordDeletedInternId(id) {
+  if (!id) return;
+  const set = getDeletedInternIds();
+  set.add(String(id).trim().toUpperCase());
+  try {
+    localStorage.setItem(DELETED_INTERN_IDS_KEY, JSON.stringify(Array.from(set).slice(-200)));
+  } catch (e) {}
+}
+
+function mergeAdminInternSources(...lists) {
+  const deletedIds = getDeletedInternIds();
+  const byId = new Map();
+
+  for (const list of lists) {
+    if (!Array.isArray(list)) continue;
+    for (const item of list) {
+      if (!item || typeof item !== 'object' || !item.id) continue;
+      const key = String(item.id).trim().toUpperCase();
+      if (!key || deletedIds.has(key)) continue;
+
+      const existing = byId.get(key);
+      if (!existing) {
+        byId.set(key, { ...item });
+        continue;
+      }
+
+      const existingTs = Date.parse(existing.updatedAt || existing.createdAt || '') || 0;
+      const incomingTs = Date.parse(item.updatedAt || item.createdAt || '') || 0;
+      if (incomingTs >= existingTs) {
+        byId.set(key, { ...existing, ...item });
+      } else {
+        byId.set(key, { ...item, ...existing });
+      }
+    }
+  }
+
+  return Array.from(byId.values()).sort((a, b) => {
+    const aTime = Date.parse(a.createdAt || a.updatedAt || '') || 0;
+    const bTime = Date.parse(b.createdAt || b.updatedAt || '') || 0;
+    return bTime - aTime;
+  });
+}
+
+function initAdminRealtimeCloudSync() {
+  if (adminCloudUnsubscribe || typeof window.subscribeInternsFromCloud !== 'function') return;
+  window.subscribeInternsFromCloud((cloudRecords) => {
+    if (!Array.isArray(cloudRecords)) return;
+    const merged = mergeAdminInternSources(allInternsData, cloudRecords);
+    if (merged.length !== allInternsData.length || JSON.stringify(merged.map(r => r.updatedAt)) !== JSON.stringify(allInternsData.map(r => r.updatedAt))) {
+      allInternsData = merged;
+      if (window.UzairLocalDB) {
+        window.UzairLocalDB.saveInterns(allInternsData).catch(() => {});
+      }
+      updateKPIs(allInternsData);
+      filterAndRenderInterns();
+    }
+    updateOfflineStatusBadge(true, allInternsData.length, latestStorageStatus);
+  }).then((unsub) => {
+    if (typeof unsub === 'function') adminCloudUnsubscribe = unsub;
+  }).catch(() => {});
+}
 
 function escapeAdminHtml(str) {
   return String(str == null ? '' : str)
@@ -718,38 +815,96 @@ function initInternsManager() {
 
 async function loadInterns() {
   const tbody = document.getElementById('internsTableBody');
+  let serverRecords = null;
+  let localRecords = [];
+
   try {
-    const res = await adminFetch(`/api/admin/interns?t=${Date.now()}`, { cache: 'no-store' });
-    const json = await res.json();
-    if (res.ok && json.success) {
-      allInternsData = json.data || [];
-      if (window.UzairLocalDB) {
-        window.UzairLocalDB.saveInterns(allInternsData);
+    const [apiResult, localResult] = await Promise.all([
+      adminFetch(`/api/admin/interns?t=${Date.now()}`, { cache: 'no-store' })
+        .then(async (res) => ({ ok: res.ok, json: await res.json().catch(() => null) }))
+        .catch(() => ({ ok: false, json: null })),
+      window.UzairLocalDB && typeof window.UzairLocalDB.getInterns === 'function'
+        ? window.UzairLocalDB.getInterns().catch(() => [])
+        : Promise.resolve([])
+    ]);
+
+    localRecords = Array.isArray(localResult) ? localResult : [];
+
+    if (apiResult.ok && apiResult.json && apiResult.json.success) {
+      serverRecords = Array.isArray(apiResult.json.data) ? apiResult.json.data : [];
+      if (apiResult.json.storage) {
+        latestStorageStatus = apiResult.json.storage;
       }
+
+      const firestoreUnprovisioned =
+        latestStorageStatus &&
+        latestStorageStatus.remoteHealth &&
+        latestStorageStatus.remoteHealth.lastErrorCode === 'FIRESTORE_NOT_PROVISIONED';
+
+      // Render immediately from Server + Local IndexedDB (zero blocking delay)
+      allInternsData = mergeAdminInternSources(localRecords, serverRecords);
       updateKPIs(allInternsData);
       filterAndRenderInterns();
-      updateOfflineStatusBadge(true);
-    } else {
-      throw new Error(json.message || 'Server error loading candidates');
-    }
-  } catch (err) {
-    console.warn('[Admin Portal] Online fetch failed, loading from IndexedDB local database:', err);
-    if (window.UzairLocalDB) {
-      try {
-        const cached = await window.UzairLocalDB.getInterns();
-        if (cached && cached.length > 0) {
-          allInternsData = cached;
+      updateOfflineStatusBadge(true, allInternsData.length, latestStorageStatus);
+
+      // Reconcile any locally submitted records missing from this serverless container
+      const serverIds = new Set(serverRecords.map(r => String(r.id || '').toUpperCase()));
+      const missingOnServer = allInternsData.filter(r => r && r.id && !serverIds.has(String(r.id).toUpperCase()));
+      if (missingOnServer.length > 0) {
+        adminFetch('/api/admin/interns/reconcile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ records: missingOnServer })
+        }).catch(() => {});
+      }
+
+      if (window.UzairLocalDB) {
+        window.UzairLocalDB.saveInterns(allInternsData).catch(() => {});
+      }
+
+      // Only query & subscribe to Firestore Web SDK when Firestore database is provisioned
+      if (!firestoreUnprovisioned && typeof window.loadInternsFromCloud === 'function') {
+        initAdminRealtimeCloudSync();
+        window.loadInternsFromCloud(3000).then((cloudRecords) => {
+          if (!Array.isArray(cloudRecords) || cloudRecords.length === 0) return;
+          const mergedWithCloud = mergeAdminInternSources(allInternsData, cloudRecords);
+          const curServerIds = new Set(serverRecords.map(r => String(r.id || '').toUpperCase()));
+          const cloudMissingOnServer = mergedWithCloud.filter(r => r && r.id && !curServerIds.has(String(r.id).toUpperCase()));
+          if (cloudMissingOnServer.length > 0) {
+            adminFetch('/api/admin/interns/reconcile', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ records: cloudMissingOnServer })
+            }).catch(() => {});
+          }
+          allInternsData = mergedWithCloud;
+          if (window.UzairLocalDB) {
+            window.UzairLocalDB.saveInterns(allInternsData).catch(() => {});
+          }
           updateKPIs(allInternsData);
           filterAndRenderInterns();
-          updateOfflineStatusBadge(false, cached.length);
-          if (window.showAdminToast) {
-            window.showAdminToast(`⚡ Offline Mode: Displaying ${cached.length} candidates from local database`, 'info');
-          }
-          return;
-        }
-      } catch (dbErr) {
-        console.error('Error reading from IndexedDB:', dbErr);
+          updateOfflineStatusBadge(true, allInternsData.length, latestStorageStatus);
+        }).catch(() => {});
       }
+      return;
+    }
+
+    throw new Error((apiResult.json && apiResult.json.message) || 'Server error loading candidates');
+  } catch (err) {
+    console.warn('[Admin Portal] Online fetch failed, loading merged Cloud/IndexedDB records:', err);
+    const cloudRecords = (typeof window.loadInternsFromCloud === 'function')
+      ? await window.loadInternsFromCloud(2500).catch(() => [])
+      : [];
+    const fallbackMerged = mergeAdminInternSources(localRecords, cloudRecords || []);
+    if (fallbackMerged.length > 0) {
+      allInternsData = fallbackMerged;
+      updateKPIs(allInternsData);
+      filterAndRenderInterns();
+      updateOfflineStatusBadge(false, fallbackMerged.length, latestStorageStatus);
+      if (window.showAdminToast) {
+        window.showAdminToast(`⚡ Offline Mode: Displaying ${fallbackMerged.length} candidates from local database`, 'info');
+      }
+      return;
     }
     if (tbody) {
       tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:#EF4444; padding:24px;">Failed to load candidate records from server or local database.</td></tr>`;
@@ -1184,9 +1339,16 @@ window.deleteIntern = async function(id, name) {
     const res = await adminFetch(`/api/admin/interns/${encodeURIComponent(id)}`, { method: 'DELETE' });
     const json = await res.json();
     if (res.ok && json.success) {
+      recordDeletedInternId(id);
+      allInternsData = allInternsData.filter(item => String(item.id || '').toUpperCase() !== String(id).toUpperCase());
+      if (window.UzairLocalDB && typeof window.UzairLocalDB.deleteIntern === 'function') {
+        window.UzairLocalDB.deleteIntern(id).catch(() => {});
+      }
       if (typeof window.deleteInternFromCloud === 'function') {
         window.deleteInternFromCloud(id);
       }
+      updateKPIs(allInternsData);
+      filterAndRenderInterns();
       window.showAdminToast(`Deleted record for ${name || id}.`, 'success');
       loadInterns();
     } else {

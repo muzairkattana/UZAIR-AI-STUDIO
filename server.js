@@ -159,18 +159,23 @@ const {
   createSettingsStore,
   createJsonFileStore,
   createRemoteKvAdapter,
-  createFirestoreAdapter
+  createFirestoreAdapter,
+  createFirestoreRestAdapter
 } = require('./lib/storage-engine');
 const {
   findInternIndexById,
-  applyAdminInternUpdate
+  applyAdminInternUpdate,
+  mergeRecordArraysById
 } = require('./lib/intern-utils');
 
 const RUNTIME_FALLBACK_DIR = path.join(os.tmpdir(), 'uzair-ai-studio-data');
 const ADMIN_TOKEN_SECRET = process.env.ADMIN_TOKEN_SECRET || 'UAIS-ADM-SECRET-2026-UZAIR-AI-STUDIO';
 const INTERN_TOKEN_SECRET = process.env.INTERN_TOKEN_SECRET || ADMIN_TOKEN_SECRET;
 const FIREBASE_DATABASE_ID = getFirestoreDatabaseId(process.env);
-const remoteSettingsAdapter = createRemoteKvAdapter(process.env) || createFirestoreAdapter(firebaseAdmin, { databaseId: FIREBASE_DATABASE_ID });
+const remoteSettingsAdapter =
+  createRemoteKvAdapter(process.env) ||
+  createFirestoreAdapter(firebaseAdmin, { databaseId: FIREBASE_DATABASE_ID }) ||
+  createFirestoreRestAdapter(FIREBASE_CONFIG, { databaseId: FIREBASE_DATABASE_ID });
 const settingsStore = createSettingsStore({
   primaryFile: SETTINGS_FILE,
   fallbackDir: RUNTIME_FALLBACK_DIR,
@@ -380,6 +385,28 @@ async function readJsonFileAsync(filePath) {
 
 async function writeJsonFileAsync(filePath, data) {
   return jsonFileStore.writeArrayAsync(filePath, data);
+}
+
+async function upsertJsonRecordAsync(filePath, record, fullCollection) {
+  return jsonFileStore.upsertRecordAsync(filePath, record, fullCollection);
+}
+
+async function deleteJsonRecordAsync(filePath, recordId, fullCollection) {
+  return jsonFileStore.deleteRecordAsync(filePath, recordId, fullCollection);
+}
+
+function getStorageStatusSnapshot() {
+  const remoteHealth = jsonFileStore.getRemoteHealth();
+  const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+  return {
+    isServerless,
+    adapterName: remoteSettingsAdapter ? remoteSettingsAdapter.name : 'local-only',
+    cloudPersistent: Boolean(remoteHealth && remoteHealth.healthy === true),
+    projectId: FIREBASE_CONFIG.projectId,
+    databaseId: FIREBASE_DATABASE_ID,
+    firebaseAdminConnected: Boolean(firebaseAdmin),
+    remoteHealth
+  };
 }
 
 function readNotifications() {
@@ -653,7 +680,7 @@ app.post('/api/internship/apply', async (req, res) => {
   newInternship.passwordHash = hashPassword(assignedPassword);
 
   internships.unshift(newInternship);
-  await writeJsonFileAsync(INTERNSHIPS_FILE, internships);
+  const saveStatus = await upsertJsonRecordAsync(INTERNSHIPS_FILE, newInternship, internships);
 
   try {
     pushServerNotification({
@@ -665,13 +692,18 @@ app.post('/api/internship/apply', async (req, res) => {
     });
   } catch (e) {}
 
+  const publicInternRecord = { ...newInternship };
+  delete publicInternRecord.password;
+  delete publicInternRecord.passwordHash;
+
   return res.json({
     success: true,
+    cloudSynced: Boolean(saveStatus && saveStatus.remoteSaved),
     message: `Congratulations ${formattedName}! Your registration for the ${requestedDuration} Internship & Training Program (${domain}) has been successfully submitted. Your official Internship Offer Letter will be released within a few days.`,
     referenceId: newInternship.id,
     offerLetterUrl: `/offer-letter?id=${newInternship.id}`,
     verifyUrl: `/verify?id=${newInternship.id}`,
-    data: newInternship
+    data: publicInternRecord
   });
 });
 
@@ -789,7 +821,7 @@ app.post('/api/intern-portal/register', async (req, res) => {
   };
 
   internships.unshift(newIntern);
-  await writeJsonFileAsync(INTERNSHIPS_FILE, internships);
+  await upsertJsonRecordAsync(INTERNSHIPS_FILE, newIntern, internships);
 
   const token = generateInternToken(newIntern.id);
   activeInternSessions.set(token, { internId: newIntern.id, createdAt: Date.now() });
@@ -2003,6 +2035,20 @@ app.get('/api/admin/verify-session', requireAdminAuth, (req, res) => {
   });
 });
 
+// Admin: Live Storage & Cloud Persistence Diagnostics
+app.get('/api/admin/storage-status', requireAdminAuth, async (req, res) => {
+  setNoStoreHeaders(res);
+  // Trigger a lightweight settings probe if health has never been checked yet
+  const currentHealth = jsonFileStore.getRemoteHealth();
+  if (remoteSettingsAdapter && (!currentHealth || currentHealth.healthy === null)) {
+    await readSettingsAsync();
+  }
+  return res.json({
+    success: true,
+    storage: getStorageStatusSnapshot()
+  });
+});
+
 // Admin: Get all interns
 app.get('/api/admin/interns', requireAdminAuth, async (req, res) => {
   setNoStoreHeaders(res);
@@ -2010,7 +2056,48 @@ app.get('/api/admin/interns', requireAdminAuth, async (req, res) => {
   res.json({
     success: true,
     total: internships.length,
+    storage: getStorageStatusSnapshot(),
     data: internships
+  });
+});
+
+// Admin: Reconcile client/cloud intern records with server store (serverless split-brain recovery)
+app.post('/api/admin/interns/reconcile', requireAdminAuth, async (req, res) => {
+  setNoStoreHeaders(res);
+  const incoming = Array.isArray(req.body && req.body.records) ? req.body.records : [];
+  const validIncoming = incoming
+    .filter((rec) => rec && typeof rec === 'object' && typeof rec.id === 'string' && rec.id.trim().length >= 4 && typeof rec.fullName === 'string' && rec.fullName.trim())
+    .slice(0, 200)
+    .map((rec) => {
+      const clean = { ...rec, id: rec.id.trim() };
+      delete clean.password;
+      delete clean.passwordHash;
+      return clean;
+    });
+
+  const existing = await readJsonFileAsync(INTERNSHIPS_FILE);
+  if (validIncoming.length === 0) {
+    return res.json({
+      success: true,
+      reconciledCount: 0,
+      total: existing.length,
+      storage: getStorageStatusSnapshot(),
+      data: existing
+    });
+  }
+
+  const existingIds = new Set(existing.map((r) => String(r.id || '').toUpperCase()));
+  const newlyAdded = validIncoming.filter((r) => !existingIds.has(String(r.id).toUpperCase()));
+  const merged = mergeRecordArraysById(existing, validIncoming);
+
+  await writeJsonFileAsync(INTERNSHIPS_FILE, merged);
+
+  return res.json({
+    success: true,
+    reconciledCount: newlyAdded.length,
+    total: merged.length,
+    storage: getStorageStatusSnapshot(),
+    data: merged
   });
 });
 
@@ -2043,8 +2130,8 @@ app.put('/api/admin/interns/:id', requireAdminAuth, async (req, res) => {
     internships.unshift(result.record);
   }
 
-  const saved = await writeJsonFileAsync(INTERNSHIPS_FILE, internships);
-  if (!saved) {
+  const saveStatus = await upsertJsonRecordAsync(INTERNSHIPS_FILE, result.record, internships);
+  if (!saveStatus || (!saveStatus.localSaved && !saveStatus.remoteSaved)) {
     return res.status(500).json({
       success: false,
       message: 'Failed to save intern record to storage. Please retry.'
@@ -2054,6 +2141,7 @@ app.put('/api/admin/interns/:id', requireAdminAuth, async (req, res) => {
   return res.json({
     success: true,
     reconciled: Boolean(result.wasCreatedFromFallback),
+    cloudSynced: Boolean(saveStatus.remoteSaved),
     message: `Intern ${result.record.fullName} updated successfully.`,
     data: result.record
   });
@@ -2070,8 +2158,9 @@ app.delete('/api/admin/interns/:id', requireAdminAuth, async (req, res) => {
     return res.status(404).json({ success: false, message: 'Intern not found.' });
   }
 
+  const targetId = internships[index].id || id;
   internships.splice(index, 1);
-  await writeJsonFileAsync(INTERNSHIPS_FILE, internships);
+  await deleteJsonRecordAsync(INTERNSHIPS_FILE, targetId, internships);
 
   res.json({
     success: true,

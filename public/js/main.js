@@ -1679,7 +1679,12 @@ function initInternshipModule() {
           return;
         }
 
-        // Show Success Receipt
+        // Persist immediately in IndexedDB for instant same-device availability
+        if (result.data && window.UzairLocalDB && typeof window.UzairLocalDB.saveIntern === 'function') {
+          await window.UzairLocalDB.saveIntern(result.data).catch(() => {});
+        }
+
+        // Show Success Receipt immediately
         form.style.display = 'none';
         if (successCard) {
           document.getElementById('resReceiptId').textContent = result.referenceId;
@@ -1696,9 +1701,9 @@ function initInternshipModule() {
           successCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
 
-        // Real-time Cloud Sync
-        if (typeof window.saveInternToCloud === 'function' && result.data) {
-          window.saveInternToCloud(result.data);
+        // Background Cloud Firestore mirror if server-side sync didn't already persist it
+        if (result.data && !result.cloudSynced && typeof window.saveInternToCloud === 'function') {
+          window.saveInternToCloud(result.data, 2000).catch(() => false);
         }
 
       } catch (err) {

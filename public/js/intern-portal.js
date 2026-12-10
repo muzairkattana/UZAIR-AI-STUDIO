@@ -440,13 +440,13 @@
           localStorage.setItem(TOKEN_KEY, json.token);
           currentIntern = json.intern;
           if (window.UzairLocalDB) {
-            window.UzairLocalDB.saveInternSession(currentIntern, json.token);
+            await window.UzairLocalDB.saveInternSession(currentIntern, json.token).catch(() => {});
           }
           if (typeof window.syncInternFirebaseAuth === 'function') {
             window.syncInternFirebaseAuth(email, password, 'register').catch(() => {});
           }
           if (typeof window.saveInternToCloud === 'function' && currentIntern) {
-            window.saveInternToCloud(currentIntern);
+            window.saveInternToCloud(currentIntern, 2000).catch(() => false);
           }
           renderAuthenticatedPortal();
         } else {

@@ -66,8 +66,18 @@ test('homepage index.html declares complete, non-conflicting Google-compatible f
   // Must NOT contain legacy oversized favicon declaration
   assert.doesNotMatch(html, /<link[^>]+rel="[^"]*icon[^"]*"[^>]+href="\/assets\/uzairaistudio\.png"/);
 
-  // Organization JSON-LD includes absolute HTTPS logo URL
-  assert.match(html, /"https:\/\/www\.uzairaistudio\.tech\/favicon\.png"/);
+  // Organization JSON-LD parses cleanly and matches Google Business Profile details
+  const ldMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  assert.ok(ldMatch, 'Homepage must include JSON-LD structured data');
+  const ld = JSON.parse(ldMatch[1]);
+  const org = ld['@graph'].find((item) => item['@type'] === 'Organization');
+  assert.ok(org, 'JSON-LD must contain Organization entity');
+  assert.equal(org.logo.url, 'https://www.uzairaistudio.tech/favicon.png');
+  assert.equal(org.telephone, '+923433885835');
+  assert.ok(org.sameAs.includes('https://www.linkedin.com/company/uzairaistudio'));
+  assert.ok(org.sameAs.includes('https://x.com/UzairAIStudio'));
+  assert.ok(org.sameAs.includes('https://www.facebook.com/profile.php?id=61592068793799'));
+  assert.ok(org.sameAs.includes('https://www.instagram.com/uzairaistudio'));
 });
 
 test('every public HTML page uses the unified favicon suite with zero legacy conflicts', () => {

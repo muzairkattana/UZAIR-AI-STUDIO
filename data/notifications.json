@@ -1,5 +1,29 @@
 [
   {
+    "id": "NOTIF-MXHI1SM6-29",
+    "role": "admin",
+    "targetId": null,
+    "title": "🎓 New Internship Application",
+    "body": "Saadullah Khan (Mobile App Development) applied from Mardan. Ref: UAIS-INT-MXHI1SL8",
+    "url": "/admin",
+    "tag": "intern_application",
+    "read": false,
+    "timestamp": 1796903669022,
+    "createdAt": "2026-12-10T11:54:29.022Z"
+  },
+  {
+    "id": "NOTIF-MXHHVVE2-810",
+    "role": "admin",
+    "targetId": null,
+    "title": "🎓 New Internship Application",
+    "body": "Zainab Tariq (Artificial Intelligence & Machine Learning) applied from Islamabad. Ref: UAIS-INT-MXHHVVD1",
+    "url": "/admin",
+    "tag": "intern_application",
+    "read": false,
+    "timestamp": 1796903392682,
+    "createdAt": "2026-12-10T11:49:52.682Z"
+  },
+  {
     "id": "NOTIF-MXGD13D3-585",
     "role": "client",
     "targetId": null,

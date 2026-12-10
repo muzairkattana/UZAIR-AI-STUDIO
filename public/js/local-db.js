@@ -124,6 +124,14 @@
       });
     },
 
+    deleteIntern: async function(id) {
+      if (!id) return false;
+      return tx('interns', 'readwrite', (store) => {
+        store.delete(String(id).trim());
+        return true;
+      });
+    },
+
     getInterns: async function() {
       const db = await openDB();
       return new Promise((resolve, reject) => {

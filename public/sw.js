@@ -6,7 +6,7 @@
  * Pre-caches shells, offline document templates, and assets.
  */
 
-const CACHE_NAME = 'uzair-studio-v41';
+const CACHE_NAME = 'uzair-studio-v42';
 
 const PRECACHE_URLS = [
   // App Shells

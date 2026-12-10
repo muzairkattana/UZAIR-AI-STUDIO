@@ -1,0 +1,46 @@
+rules_version = '2';
+
+// Uzair AI Studio — Cloud Firestore Rules for project "muhammaduzair-portfolio"
+// Deploy these rules in Firebase Console -> Firestore Database -> Rules
+// (Note: When FIREBASE_SERVICE_ACCOUNT_JSON is set on Vercel, server Admin SDK
+// bypasses client rules automatically; these rules also allow safe client & REST sync.)
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'kmuzairkhan123@gmail.com' ||
+        request.auth.token.email == 'kmuzairkhan1234@gmail.com' ||
+        request.auth.token.email == 'admin@uzairaistudio.com' ||
+        request.auth.token.admin == true
+      );
+    }
+
+    function isValidInternApplication(data) {
+      return data.keys().hasAll(['id', 'fullName', 'email', 'domain']) &&
+        data.id is string && data.id.size() >= 4 && data.id.size() <= 64 &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 140 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        !('password' in data) && !('passwordHash' in data);
+    }
+
+    match /interns/{internId} {
+      // Allow public registration creation with validated schema (no secrets stored)
+      allow create: if isValidInternApplication(request.resource.data);
+      // Admin can read, update, and delete all intern records
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /portal_config/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /portal_collections/{collectionId} {
+      allow read, write: if isAdmin();
+    }
+  }
+}
